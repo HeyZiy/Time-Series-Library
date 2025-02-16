@@ -2,7 +2,7 @@ import argparse
 import os
 import torch
 import torch.backends
-from exp.exp_long_term_forecasting import Exp_Long_Term_Forecast
+from exp.exp_long_term_forecasting import ExpLongTermForecast
 from exp.exp_imputation import Exp_Imputation
 from exp.exp_short_term_forecasting import Exp_Short_Term_Forecast
 from exp.exp_anomaly_detection import Exp_Anomaly_Detection
@@ -43,7 +43,8 @@ if __name__ == '__main__':
     parser.add_argument('--label_len', type=int, default=48, help='start token length')
     parser.add_argument('--pred_len', type=int, default=96, help='prediction sequence length')
     parser.add_argument('--seasonal_patterns', type=str, default='Monthly', help='subset for M4')
-    parser.add_argument('--inverse', action='store_true', help='inverse output data', default=False)
+    parser.add_argument('--inverse', action='store_true', help='inverse output data', default=True)
+    ### 改动，默认反归一化
 
     # inputation task
     parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
@@ -162,7 +163,7 @@ if __name__ == '__main__':
     print_args(args)
 
     if args.task_name == 'long_term_forecast':
-        Exp = Exp_Long_Term_Forecast
+        Exp = ExpLongTermForecast
     elif args.task_name == 'short_term_forecast':
         Exp = Exp_Short_Term_Forecast
     elif args.task_name == 'imputation':
@@ -172,7 +173,7 @@ if __name__ == '__main__':
     elif args.task_name == 'classification':
         Exp = Exp_Classification
     else:
-        Exp = Exp_Long_Term_Forecast
+        Exp = ExpLongTermForecast
 
     if args.is_training:
         for ii in range(args.itr):

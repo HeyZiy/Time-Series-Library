@@ -203,15 +203,16 @@ class Dataset_ETT_minute(Dataset):
     def inverse_transform(self, data):
         return self.scaler.inverse_transform(data)
 
-
-class Dataset_Custom(Dataset):
+'''预测主要用这个
+'''
+class DatasetCustom(Dataset):
     def __init__(self, args, root_path, flag='train', size=None,
                  features='S', data_path='ETTh1.csv',
                  target='OT', scale=True, timeenc=0, freq='h', seasonal_patterns=None):
         # size [seq_len, label_len, pred_len]
         self.args = args
         # info
-        if size == None:
+        if size is None:
             self.seq_len = 24 * 4 * 4
             self.label_len = 24 * 4
             self.pred_len = 24 * 4
@@ -286,6 +287,7 @@ class Dataset_Custom(Dataset):
             self.data_x, self.data_y, augmentation_tags = run_augmentation_single(self.data_x, self.data_y, self.args)
 
         self.data_stamp = data_stamp
+        self.data_o = df_data.values[border1:border2] ###改动：判断有效数据还是无效数据
 
     def __getitem__(self, index):
         s_begin = index
@@ -293,12 +295,20 @@ class Dataset_Custom(Dataset):
         r_begin = s_end - self.label_len
         r_end = r_begin + self.label_len + self.pred_len
 
+        '''改动：判断有效数据还是无效数据'''
+        seq_x_o = self.data_o[s_begin:s_end]
+        seq_y_o = self.data_o[r_begin:r_end]
+        if (seq_x_o < 0).any() or (seq_y_o < 0).any(): # 数据无效
+            seq_key = 0
+        else:
+            seq_key = 1
+
         seq_x = self.data_x[s_begin:s_end]
         seq_y = self.data_y[r_begin:r_end]
         seq_x_mark = self.data_stamp[s_begin:s_end]
         seq_y_mark = self.data_stamp[r_begin:r_end]
 
-        return seq_x, seq_y, seq_x_mark, seq_y_mark
+        return seq_x, seq_y, seq_x_mark, seq_y_mark, seq_key  ###改动：判断有效数据还是无效数据
 
     def __len__(self):
         return len(self.data_x) - self.seq_len - self.pred_len + 1
