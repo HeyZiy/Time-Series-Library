@@ -181,8 +181,11 @@ class ExpLongTermForecast(Exp_Basic):
 
         return self.model
 
-    def test(self, setting, test=0):
-        test_data, test_loader = self._get_data(flag='test')
+    def test(self, setting, test=0, pred = False): ###改动，增加画图测试(pred = True)
+        if pred:
+            test_data, test_loader = self._get_data(flag='pred')
+        else:
+            test_data, test_loader = self._get_data(flag='test')
         if test:
             print('loading model')
             self.model.load_state_dict(torch.load(os.path.join('./checkpoints/' + setting, 'checkpoint.pth')))
@@ -239,7 +242,7 @@ class ExpLongTermForecast(Exp_Basic):
                     input = test_data.inverse_transform(input.reshape(shape[0] * shape[1], -1)).reshape(shape)
                 gt = np.concatenate((input[0, :, -1], true[0, :, -1]), axis=0)
                 pd = np.concatenate((input[0, :, -1], pred[0, :, -1]), axis=0)
-                visual(gt, pd, os.path.join(folder_path, str(i) + '.pdf'))
+                visual(gt, pd, os.path.join(folder_path, str(i) + '.jpg')) ###改动，图片画图
 
         preds = np.concatenate(preds, axis=0)
         trues = np.concatenate(trues, axis=0)
@@ -247,6 +250,11 @@ class ExpLongTermForecast(Exp_Basic):
         preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
         trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
         print('test shape:', preds.shape, trues.shape)
+
+        ### 画图
+        for i in range(preds.shape[0]//480):
+            visual(trues[480*i:480*i+480,0],preds[480*i:480*i+480,0], os.path.join(folder_path,  f'test{i}.jpg'))
+        visual(trues[480*i+480:,0],preds[480*i+480:,0], os.path.join(folder_path,  f'test{i+1}.jpg'))
 
         # result save
         folder_path = './results/' + setting + '/'

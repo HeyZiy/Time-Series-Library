@@ -1,6 +1,6 @@
 model_name=PatchTST
-pred_lens=(6 12 24 48)
-
+#pred_lens=(6 12 24 48)
+pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
@@ -17,13 +17,10 @@ do
     --pred_len "$pred_len" \
     --e_layers 2 \
     --d_layers 1 \
-    --factor 3 \
-    --enc_in 862 \
-    --dec_in 862 \
-    --c_out 862 \
     --d_model 512 \
     --d_ff 512 \
-    --top_k 5 \
+    --patch_len 12\
+    --stride 4\
     --des 'Exp' \
     --batch_size 128 \
     --itr 1
