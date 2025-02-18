@@ -93,43 +93,33 @@ if __name__ == "__main__":
                 print("序列是平稳的")
             else:
                 print("序列是非平稳的")
+        if dataset["name"] not in results:
+            df = pd.read_csv(dataset["path"])
+            series = df[dataset["col"]]
+            period = dataset["period"]
+            delta = shifting_value(series, m_num)
+            Ts, Ss = trend_and_season_strength(series, period)
+            # 新增特征
+            volatility = df[dataset["col"]].std()
+            skewness = skew(df[dataset["col"]])
+            kurtosis_value = kurtosis(df[dataset["col"]])
+            missing_value_ratio = df[dataset["col"]].isnull().mean()
+            results.append({
+                "Dataset": dataset["name"],
+                "Shift": delta,
+                "Trend": Ts,
+                "Seasonal": Ss,
+                "Volatility": volatility,
+                "Skewness": skewness,
+                "Kurtosis": kurtosis_value,
+                "Missing Value Ratio": missing_value_ratio
+            })
         else:
-            # 检查该数据集是否已经处理过
-            if dataset["name"] not in results:
-                try:
-                    df = pd.read_csv(dataset["path"])
-                    series = df[dataset["col"]]
-                    period = dataset["period"]
-                    delta = shifting_value(series, m_num)
-                    Ts, Ss = trend_and_season_strength(series, period)
-                    # 新增特征
-                    # total_change = df[dataset["col"]].max() - df[dataset["col"]].min()
-                    # trend_slope = calculate_trend_strength(df[dataset["col"]])
-                    volatility = df[dataset["col"]].std()
-                    skewness = skew(df[dataset["col"]])
-                    kurtosis_value = kurtosis(df[dataset["col"]])
-                    missing_value_ratio = df[dataset["col"]].isnull().mean()
-                    results.append({
-                        "Dataset": dataset["name"],
-                        "Shift": delta,
-                        "Trend": Ts,
-                        "Seasonal": Ss,
-                        # "Total Change": total_change,
-                        # "Trend Slope": trend_slope,
-                        "Volatility": volatility,
-                        "Skewness": skewness,
-                        "Kurtosis": kurtosis_value,
-                        "Missing Value Ratio": missing_value_ratio
-                    })
-                except Exception as e:
-                    print(f"Error processing {dataset['name']}: {str(e)}")
-                    results[dataset["name"]] = {"Shift": "Error"}
-            else:
-                print(f"Using saved results for {dataset['name']}")
+            print(f"Using saved results for {dataset['name']}")
 
     # 保存结果
     save_results(results)
 
     # 打印对比结果
-    print("\nShifting Value Comparison:")
-    print(pd.DataFrame(results).T)  # 结果字典转换为DataFrame并转置，便于查看
+    df = pd.DataFrame(results)
+    df.to_csv("results.csv", index=False)
