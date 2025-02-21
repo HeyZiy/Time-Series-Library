@@ -1,6 +1,0 @@
-long_term_forecast_BCIA_48_6_PatchTST_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0
-mse:53252.234375, mae:169.86058044433594, mape:0.22514459490776062, dtw:Not calculated
-
-long_term_forecast_BCIA_48_6_DLinear_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:61392.61328125, mae:183.8291473388672, mape:0.2682184875011444, dtw:Not calculated
-
