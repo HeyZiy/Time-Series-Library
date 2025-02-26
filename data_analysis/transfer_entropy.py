@@ -1,6 +1,11 @@
 import numpy as np
 import pandas as pd
 
+def compute_entropy(p, axis=None):
+    """计算熵 H = -sum(p * log(p))，忽略零概率"""
+    p = p[p > 0]
+    return -np.sum(p * np.log2(p))
+
 def transfer_entropy(source, target, k=1, l=1, bins=10):
     """
     计算因果传递熵
@@ -14,36 +19,78 @@ def transfer_entropy(source, target, k=1, l=1, bins=10):
     n = len(source)
     assert len(target) == n, "源和目标时间序列长度必须相同"
 
-    # 构建延迟向量
-    source_lagged = np.array([source[i-k:i] for i in range(k, n)])
-    target_lagged = np.array([target[i-l:i] for i in range(l, n)])
-    target_future = target[l:]
+    # 构建历史向量
+    min_length = max(k, l) + 1  # 确保足够的长度
+    if n < min_length:
+        raise ValueError("时间序列长度不足以支持给定的延迟步数")
+
+    # 提取有效样本
+    start = max(k, l)
+    source_past = np.array([source[i - k:i] for i in range(start, n)])
+    target_past = np.array([target[i - l:i] for i in range(start, n)])
+    target_future = target[start:]
 
     # 离散化数据
-    source_lagged_hist, _ = np.histogramdd(source_lagged, bins=bins, density=True)
-    target_lagged_hist, _ = np.histogramdd(target_lagged, bins=bins, density=True)
-    target_future_hist, _ = np.histogramdd(target_future[:, None], bins=bins, density=True)
+    def discretize(data, bins):
+        _, edges = np.histogramdd(data, bins=bins)
+        indices = []
+        for sample in data:
+            indices.append(tuple(
+                np.digitize(sample[i], edges[i]) - 1
+                for i in range(len(sample))
+            ))
+        return indices
 
-    # 计算联合概率分布
-    joint_hist, _ = np.histogramdd(np.hstack((source_lagged, target_lagged, target_future[:, None])), bins=bins, density=True)
+    # 离散化各个部分
+    source_past_disc = discretize(source_past, bins)
+    target_past_disc = discretize(target_past, bins)
+    target_future_disc = discretize(target_future.reshape(-1,1), bins)
 
-    # 计算边缘概率分布
-    source_prob = source_lagged_hist / source_lagged_hist.sum()
-    target_prob = target_lagged_hist / target_lagged_hist.sum()
-    future_prob = target_future_hist / target_future_hist.sum()
+    # 统计联合分布和边缘分布
+    joint_counts = {}
+    yp_xp_counts = {}
+    yp_counts = {}
+    yf_yp_counts = {}
 
-    # 计算条件概率分布
-    cond_prob = joint_hist / (source_prob[:, None, None] * target_prob[None, :, None])
-    cond_prob = np.nan_to_num(cond_prob)  # 处理除零的情况
+    for sp, tp, yf in zip(source_past_disc, target_past_disc, target_future_disc):
+        # 联合分布：Y_future, Y_past, X_past
+        key_joint = (tuple(tp), tuple(sp), tuple(yf))
+        joint_counts[key_joint] = joint_counts.get(key_joint, 0) + 1
 
-    # 计算条件熵：H(Y_t | X_{t-k})
-    # 先计算联合熵 H(Y_t, X_{t-k}) 然后减去 H(X_{t-k}) 和 H(Y_t)
-    joint_entropy = np.sum(joint_hist * np.log(joint_hist + 1e-10))  # 加上小值避免log(0)
-    source_entropy = np.sum(source_prob * np.log(source_prob + 1e-10))
-    target_entropy = np.sum(target_prob * np.log(target_prob + 1e-10))
+        # Y_past, X_past 边缘分布
+        key_yp_xp = (tuple(tp), tuple(sp))
+        yp_xp_counts[key_yp_xp] = yp_xp_counts.get(key_yp_xp, 0) + 1
+
+        # Y_past 边缘分布
+        key_yp = tuple(tp)
+        yp_counts[key_yp] = yp_counts.get(key_yp, 0) + 1
+
+        # Y_future, Y_past 边缘分布
+        key_yf_yp = (tuple(tp), tuple(yf))
+        yf_yp_counts[key_yf_yp] = yf_yp_counts.get(key_yf_yp, 0) + 1
 
     # 计算传递熵
-    te = joint_entropy - source_entropy - target_entropy
+    te = 0.0
+    total = len(target_future)
+
+    for key_joint, count in joint_counts.items():
+        y_past, x_past, y_future = key_joint
+        key_yp_xp = (y_past, x_past)
+        key_yp = y_past
+        key_yf_yp = (y_past, y_future)
+
+        # 计算概率
+        p_joint = count / total
+        p_yp_xp = yp_xp_counts.get(key_yp_xp, 1e-10) / total  # 避免除零
+        p_yp = yp_counts.get(key_yp, 1e-10) / total
+        p_yf_yp = yf_yp_counts.get(key_yf_yp, 1e-10) / total
+
+        # 条件概率
+        p_cond = (count / yp_xp_counts.get(key_yp_xp, count))  # p(yf|yp,xp)
+        p_cond_null = (yf_yp_counts.get(key_yf_yp, 0) / yp_counts.get(key_yp, 1))  # p(yf|yp)
+
+        if p_cond > 0 and p_cond_null > 0:
+            te += p_joint * np.log2(p_cond / p_cond_null)
 
     return te
 
@@ -65,29 +112,33 @@ def permutation_test(source, target, k=1, l=1, bins=10, num_permutations=1000):
     permuted_te_values = []
 
     for _ in range(num_permutations):
-        # 随机打乱目标时间序列
-        permuted_target = np.random.permutation(target)
-
-        # 计算随机化后的传递熵
-        permuted_te = transfer_entropy(source, permuted_target, k, l, bins)
+        # 随机打乱源时间序列以破坏因果关系
+        permuted_source = np.random.permutation(source)
+        permuted_te = transfer_entropy(permuted_source, target, k, l, bins)
         permuted_te_values.append(permuted_te)
 
-    # 转换为numpy数组，方便计算
-    permuted_te_values = np.array(permuted_te_values)
-
-    # 计算p值：看真实传递熵值落在随机化分布的百分位数位置
-    p_value = np.sum(permuted_te_values >= real_te) / num_permutations
+    # 计算p值
+    p_value = (np.sum(permuted_te_values >= real_te) + 1) / (num_permutations + 1)  # 避免零p值
 
     return real_te, p_value
 
+# 示例使用
 flow_data = np.array(pd.read_csv('../dataset/BCIA/BCIA.csv')["OT"])
 data = pd.read_csv('../dataset/BCIA/BCIA.csv',index_col=0)
 lens = data.shape[0]
 print(len,"bins:",int(np.sqrt(lens)))
-cols = data.columns
-for col in cols:
-    print(col)
-    ex_data = np.array(data[col])
-    real_te, p_value = permutation_test(ex_data, flow_data, k=1, l=1, bins=20, num_permutations=1000)
-    print(f"真实传递熵值: {real_te}")
-    print(f"p值: {p_value}")
+
+'''不同品类比较'''
+# cols = data.columns
+# for col in cols:
+#     print(col)
+#     ex_data = np.array(data[col])
+#     real_te, p_value = permutation_test(ex_data, flow_data, k=1, l=1, bins=20, num_permutations=100)
+#     print(f"传递熵: {real_te}")
+#     print(f"p值: {p_value}")
+
+'''延迟推测'''
+ks = [1,2,3,4,5,6]
+for k in ks:
+    real_te, p_value = permutation_test(flow_data, flow_data, k=k, l=1, bins=10, num_permutations=100)
+    print(f"延迟k={k}: 传递熵={real_te:.4f}, p值={p_value:.4f}")
