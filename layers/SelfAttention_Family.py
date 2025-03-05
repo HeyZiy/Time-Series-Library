@@ -300,3 +300,128 @@ class TwoStageAttentionLayer(nn.Module):
         final_out = rearrange(dim_enc, '(b seg_num) ts_d d_model -> b ts_d seg_num d_model', b=batch)
 
         return final_out
+
+### 自增
+class MyTwoStageAttentionLayer(nn.Module):
+    """
+    The Two Stage Attention (TSA) Layer
+    input/output shape: [batch_size, Data_dim(D), Seg_num(L), d_model]
+    """
+    def __init__(self, configs,seg_num, factor, d_model, n_heads, d_ff=None, dropout=0.1):
+        super(MyTwoStageAttentionLayer, self).__init__()
+        d_ff = d_ff or 4 * d_model
+        # d_ff = 4 * d_model
+        self.dim_attention = AttentionLayer(GrangerAttention(True, configs.factor, attention_dropout=configs.dropout,
+                                                          output_attention=False), d_model, n_heads)
+        self.time_attention = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+                                                           output_attention=False), d_model, n_heads)
+        self.time_sender = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+                                                        output_attention=False), d_model, n_heads)
+        self.time_receiver = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+                                                          output_attention=False), d_model, n_heads)
+
+        self.router = nn.Parameter(torch.randn(factor, d_model))
+
+        self.dropout = nn.Dropout(dropout)
+
+        self.norm1 = nn.LayerNorm(d_model)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.norm3 = nn.LayerNorm(d_model)
+        self.norm4 = nn.LayerNorm(d_model)
+        self.norm5 = nn.LayerNorm(d_model)
+        self.norm6 = nn.LayerNorm(d_model)
+        self.MLP1 = nn.Sequential(nn.Linear(d_model, d_ff),
+                                  nn.GELU(),
+                                  nn.Linear(d_ff, d_model))
+        self.MLP2 = nn.Sequential(nn.Linear(d_model, d_ff),
+                                  nn.GELU(),
+                                  nn.Linear(d_ff, d_model))
+
+        self.MLP3 = nn.Sequential(nn.Linear(d_model, d_ff),
+                                  nn.GELU(),
+                                  nn.Linear(d_ff, d_model))
+
+        self.flatten = nn.Flatten(start_dim=-2)
+        self.linear = nn.Linear(seg_num * d_model, d_model)
+        self.dropout_time = nn.Dropout(dropout)
+
+
+    def forward(self, dim_in,time_in, attn_mask=None, tau=None, delta=None):
+        # Cross Time Stage: Directly apply MSA to each dimension
+        #d_model 是 时序长度经过时间序列长度线性变换所得
+        #x: b ts_d seg_num d_model
+        (batch, l, d_model) = dim_in.shape
+
+        #求特征相关性
+        dim_enc, attn = self.dim_attention(
+            dim_in, dim_in, dim_in, attn_mask, tau=None, delta=None
+        )
+        #b l d_model
+        dim_in = dim_in + self.dropout(dim_enc)
+        dim_in = self.norm1(dim_in)
+
+        #b ts_d (seg_num d_model)
+        dim_in = dim_in + self.dropout(self.MLP1(dim_in))
+        # b l d_model
+        dim_in = self.norm2(dim_in)
+
+        #求patch相关性
+        time_in = rearrange(time_in, 'b ts_d seg_num d_model -> (b ts_d) seg_num d_model')
+        time_enc, attn = self.time_attention(
+            time_in, time_in, time_in, attn_mask=None, tau=None, delta=None
+        )
+        # b ts_d d_model
+        time_in = time_in + self.dropout(time_enc)
+        time_in = self.norm3(time_in)
+
+        # b ts_d (seg_num d_model)
+        time_in = time_in + self.dropout(self.MLP2(time_in))
+        # b ts_d d_model
+        time_in = self.norm4(time_in)
+        time_in = rearrange(time_in, '(b ts_d) seg_num d_model -> b ts_d seg_num d_model', b=batch)
+
+        time_in_attn = self.flatten(time_in)
+        time_in_attn = self.linear(time_in_attn)
+        time_in_attn = self.dropout_time(time_in_attn)
+
+        # 路由机制
+        batch_router_patch = repeat(self.router, 'factor d_model -> repeat factor d_model', repeat=batch)
+        # 将时间相关性聚合，这里计算的维度之间的注意力
+        # b 1 d_model 聚合时间相关性
+        time_buffer, attn = self.time_sender(batch_router_patch, dim_in, dim_in, attn_mask=None, tau=None, delta=None)
+        # 解耦注意力特征，这里将时间相关性和特征相关性结合
+        # b ts_d d_model
+        time_receive, attn = self.time_receiver(time_in_attn, time_buffer, time_buffer, attn_mask=None, tau=None,
+                                                delta=None)
+        all_enc = time_in_attn + self.dropout(time_receive)
+        all_enc = self.norm5(all_enc)
+        all_enc = all_enc + self.dropout(self.MLP3(all_enc))
+        all_enc = self.norm6(all_enc)
+
+        return dim_in, time_in, all_enc
+
+
+class GrangerAttention(nn.Module):
+    def __init__(self, mask_flag=True, factor=5, scale=None, attention_dropout=0.1, output_attention=False):
+        super(GrangerAttention, self).__init__()
+        self.scale = scale
+        self.mask_flag = mask_flag
+        self.output_attention = output_attention
+        self.dropout = nn.Dropout(attention_dropout)
+
+    def forward(self, queries, keys, values, attn_mask, tau=None, delta=None):
+        B, L, H, E = queries.shape
+        _, S, _, D = values.shape
+        scale = self.scale or 1. / sqrt(E)
+
+        scores = torch.einsum("blhe,bshe->bhls", queries, keys)
+
+        if self.mask_flag:
+            scores.masked_fill_(attn_mask == 0, -np.inf)
+        A = self.dropout(torch.softmax(scale * scores, dim=-1))
+        V = torch.einsum("bhls,bshd->blhd", A, values)
+
+        if self.output_attention:
+            return V.contiguous(), A
+        else:
+            return V.contiguous(), None

@@ -174,7 +174,10 @@ class ExpLongTermForecast(Exp_Basic):
         plt.plot(train_losses, label='Train loss')
         plt.plot(val_losses, label='Validation loss')
         plt.legend()
-        plt.savefig("loss_for_check_lr")
+        folder_path = './results/' + setting + '/'
+        if not os.path.exists(folder_path):
+            os.makedirs(folder_path)
+        plt.savefig(folder_path+"loss_for_check_lr")
 
         best_model_path = path + '/' + 'checkpoint.pth'
         self.model.load_state_dict(torch.load(best_model_path))
@@ -192,7 +195,7 @@ class ExpLongTermForecast(Exp_Basic):
 
         preds = []
         trues = []
-        folder_path = './test_results/' + setting + '/'
+        folder_path = './results/' + setting + '/'
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
 

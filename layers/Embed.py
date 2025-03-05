@@ -188,3 +188,34 @@ class PatchEmbedding(nn.Module):
         # Input encoding
         x = self.value_embedding(x) + self.position_embedding(x)
         return self.dropout(x), n_vars
+
+
+## 自增
+class MyDataEmbeddingInverted(nn.Module):
+    def __init__(self, dim_in, time_in, d_model,patch_len,stride, embed_type='fixed', freq='h', dropout=0.1):
+        super(MyDataEmbeddingInverted, self).__init__()
+        self.patch_len = patch_len
+        self.stride = stride
+
+        self.value_embedding_dim = nn.Linear(time_in, d_model)
+        self.value_embedding_time = nn.Linear(self.patch_len, d_model)
+        self.dropout_dim = nn.Dropout(p=dropout)
+        self.dropout_time = nn.Dropout(p=dropout)
+        self.dropout_time = nn.Dropout(p=dropout)
+    def forward(self, x, x_mark):
+        #将数据转置
+        if x_mark is None:
+            x_dim = self.value_embedding_dim(x)
+            # x_time = self.value_embedding_time(x.permute(0, 2 ,1))
+            x_time = x.unfold(dimension=-1, size=self.patch_len, step=self.stride)
+            x_time = self.value_embedding_time(x_time)
+        else:
+            x_dim = self.value_embedding_dim(torch.cat([x, x_mark], 2).permute(0, 2, 1))
+            x_time = torch.cat([x.permute(0, 2, 1), x_mark.permute(0, 2, 1)], 1)
+            x_time = x_time.unfold(dimension=-1, size=self.patch_len, step=self.stride)
+            x_time = self.value_embedding_time(x_time)
+
+        # x: [Batch Variate d_model]
+        x_dim = self.dropout_dim(x_dim)
+        x_time = self.dropout_time(x_time)
+        return x_dim, x_time

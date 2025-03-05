@@ -12,4 +12,26 @@ mse:54483.765625, mae:171.1824951171875, mape:0.18643873929977417, dtw:Not calcu
 
 BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:54122.2421875, mae:169.99444580078125, mape:0.22122561931610107, dtw:Not calculated
+==============================================================================================================
+250226更换数据
+BCIA_48_6_PatchTST_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:48083.56640625, mae:162.4342498779297, mape:0.22988376021385193, dtw:Not calculated
+
+BCIA_48_24_PatchTST_custom_ftS_sl48_ll48_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:51289.6796875, mae:167.7046661376953, mape:0.25765320658683777, dtw:Not calculated
+
+BCIA_48_48_PatchTST_custom_ftS_sl48_ll48_pl48_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:55193.76953125, mae:174.3624725341797, mape:0.2716229259967804, dtw:Not calculated
+
+BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:50265.171875, mae:160.6307373046875, mape:0.19974039494991302, dtw:Not calculated
+
+BCIA_48_6_iTransformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:49624.9765625, mae:161.7354736328125, mape:0.17917023599147797, dtw:Not calculated
+
+BCIA_48_6_DLinear_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:56665.28515625, mae:176.46255493164062, mape:0.2683885097503662, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:50596.4140625, mae:165.53768920898438, mape:0.18250443041324615, dtw:Not calculated
 

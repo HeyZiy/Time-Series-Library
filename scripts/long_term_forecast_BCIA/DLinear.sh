@@ -4,10 +4,9 @@ pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
-    --task_name long_term_forecast \
     --is_training 1 \
     --root_path ./dataset/BCIA/ \
-    --data_path sum_out_30Min_ForLearning.csv \
+    --data_path BCIA.csv \
     --model_id BCIA_48_"$pred_len" \
     --model $model_name \
     --data custom \

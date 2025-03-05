@@ -1,10 +1,23 @@
 import numpy as np
 import pandas as pd
+import random
 
-def compute_entropy(p, axis=None):
-    """计算熵 H = -sum(p * log(p))，忽略零概率"""
-    p = p[p > 0]
-    return -np.sum(p * np.log2(p))
+def moving_average(data, window_size):
+    # 创建一个窗口
+    window = np.ones(window_size) / window_size
+    # 使用卷积计算滑动平均
+    return np.convolve(data, window, mode='valid')
+
+# 离散化数据
+def discretize(data, bins):
+    _, edges = np.histogramdd(data, bins=bins)
+    indices = []
+    for sample in data:
+        indices.append(tuple(
+            np.digitize(sample[i], edges[i]) - 1
+            for i in range(len(sample))
+        ))
+    return indices
 
 def transfer_entropy(source, target, k=1, l=1, bins=10):
     """
@@ -26,20 +39,22 @@ def transfer_entropy(source, target, k=1, l=1, bins=10):
 
     # 提取有效样本
     start = max(k, l)
-    source_past = np.array([source[i - k:i] for i in range(start, n)])
-    target_past = np.array([target[i - l:i] for i in range(start, n)])
-    target_future = target[start:]
+    if k > l :
+        source_past = np.array([source[i - k:i] for i in range(k, n)])
+        target_past = np.array([target[i - l:i] for i in range(l, n-(k-l))])
+    elif k < l:
+        source_past = np.array([source[i - k:i] for i in range(k, n-(l-k))])
+        target_past = np.array([target[i - l:i] for i in range(l, n)])
+    else:
+        source_past = np.array([source[i - k:i] for i in range(k, n)])
+        target_past = np.array([target[i - l:i] for i in range(l, n)])
+    if k-l>1:
+        target_future = target[start:-(k-l+1)]
+    else:
+        target_future = target[start:]
+
 
     # 离散化数据
-    def discretize(data, bins):
-        _, edges = np.histogramdd(data, bins=bins)
-        indices = []
-        for sample in data:
-            indices.append(tuple(
-                np.digitize(sample[i], edges[i]) - 1
-                for i in range(len(sample))
-            ))
-        return indices
 
     # 离散化各个部分
     source_past_disc = discretize(source_past, bins)
@@ -81,9 +96,6 @@ def transfer_entropy(source, target, k=1, l=1, bins=10):
 
         # 计算概率
         p_joint = count / total
-        p_yp_xp = yp_xp_counts.get(key_yp_xp, 1e-10) / total  # 避免除零
-        p_yp = yp_counts.get(key_yp, 1e-10) / total
-        p_yf_yp = yf_yp_counts.get(key_yf_yp, 1e-10) / total
 
         # 条件概率
         p_cond = (count / yp_xp_counts.get(key_yp_xp, count))  # p(yf|yp,xp)
@@ -94,7 +106,7 @@ def transfer_entropy(source, target, k=1, l=1, bins=10):
 
     return te
 
-def permutation_test(source, target, k=1, l=1, bins=10, num_permutations=1000):
+def permutation_test(source, target, k=1, l=1, bins=10, num_permutations=1000,circle=True):
     """
     进行传递熵的随机化检验
     :param source: 源时间序列
@@ -109,16 +121,25 @@ def permutation_test(source, target, k=1, l=1, bins=10, num_permutations=1000):
     real_te = transfer_entropy(source, target, k, l, bins)
 
     # 存储随机化后的传递熵
-    permuted_te_values = []
-
+    p = 1
     for _ in range(num_permutations):
         # 随机打乱源时间序列以破坏因果关系
-        permuted_source = np.random.permutation(source)
+        if circle:
+            indices = list(range(len(source)))
+            blocks = [indices[i:i+48] for i in range(0, len(indices), 48)]
+            # 打乱块顺序
+            random.shuffle(blocks)
+            # 展平块索引并重排源序列
+            shuffled_indices = np.array([idx for block in blocks for idx in block])
+            permuted_source = source[shuffled_indices]
+        else:
+            permuted_source = np.random.permutation(source)
         permuted_te = transfer_entropy(permuted_source, target, k, l, bins)
-        permuted_te_values.append(permuted_te)
+        if real_te < permuted_te:
+            p += 1
 
     # 计算p值
-    p_value = (np.sum(permuted_te_values >= real_te) + 1) / (num_permutations + 1)  # 避免零p值
+    p_value = p / (num_permutations + 1)  # 避免零p值
 
     return real_te, p_value
 
@@ -128,17 +149,33 @@ data = pd.read_csv('../dataset/BCIA/BCIA.csv',index_col=0)
 lens = data.shape[0]
 print(len,"bins:",int(np.sqrt(lens)))
 
+'''滑动平均'''
+flow_data = moving_average(flow_data, 48)
+
+
+
 '''不同品类比较'''
+cols = data.columns
+for col in cols:
+    print(col)
+    ex_data = np.array(data[col])
+    ex_data = moving_average(ex_data, 48)
+    real_te, p_value = permutation_test(ex_data, flow_data, k=2, l=2, bins=20, num_permutations=100)
+    print(f"传递熵: {real_te}")
+    print(f"p值: {p_value}")
+
+'''延迟推测'''
+ks = [1,2,3,4,5,6,7]
+# for k in ks:
+#     real_te, p_value = permutation_test(flow_data, flow_data, k=k, l=1, bins=10, num_permutations=100)
+#     print(f"延迟k={k}: 传递熵={real_te:.4f}, p值={p_value:.4f}")
+
+
+# '''不同品类延迟推测'''
 # cols = data.columns
 # for col in cols:
 #     print(col)
 #     ex_data = np.array(data[col])
-#     real_te, p_value = permutation_test(ex_data, flow_data, k=1, l=1, bins=20, num_permutations=100)
-#     print(f"传递熵: {real_te}")
-#     print(f"p值: {p_value}")
-
-'''延迟推测'''
-ks = [1,2,3,4,5,6]
-for k in ks:
-    real_te, p_value = permutation_test(flow_data, flow_data, k=k, l=1, bins=10, num_permutations=100)
-    print(f"延迟k={k}: 传递熵={real_te:.4f}, p值={p_value:.4f}")
+#     for k in ks:
+#         real_te, p_value = permutation_test(ex_data, flow_data, k=k, l=4, bins=10, num_permutations=100)
+#         print(f"延迟k={k}: 传递熵={real_te:.4f}, p值={p_value:.4f}")
