@@ -1,5 +1,5 @@
 model_name=iCross
-pred_lens=(6)
+pred_lens=(6 12 24 48)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
@@ -11,7 +11,7 @@ do
     --data custom \
     --features MS \
     --seq_len 48 \
-    --pred_len 6 \
+    --pred_len "$pred_len" \
     --e_layers 2 \
     --factor 3 \
     --des 'Exp' \

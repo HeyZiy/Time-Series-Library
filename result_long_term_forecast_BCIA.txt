@@ -32,6 +32,16 @@ mse:49624.9765625, mae:161.7354736328125, mape:0.17917023599147797, dtw:Not calc
 BCIA_48_6_DLinear_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:56665.28515625, mae:176.46255493164062, mape:0.2683885097503662, dtw:Not calculated
 
+消融格兰杰因果掩码
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:50596.4140625, mae:165.53768920898438, mape:0.18250443041324615, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:47107.25390625, mae:158.49859619140625, mape:0.17259983718395233, dtw:Not calculated
+标准的格兰杰因果掩码
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:47883.56640625, mae:159.6836700439453, mape:0.17716358602046967, dtw:Not calculated
+
+BCIA_48_12_iCross_custom_ftMS_sl48_ll48_pl12_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:50435.00390625, mae:163.084716796875, mape:0.1818036586046219, dtw:Not calculated
 

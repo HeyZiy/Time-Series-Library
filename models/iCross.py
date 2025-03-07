@@ -4,7 +4,7 @@ from einops import rearrange
 
 from layers.Crossformer_EncDec import MyScaleBlock, CrossEncoder
 from layers.Embed import MyDataEmbeddingInverted
-from layers.masked_attention import granger_causality
+from layers.masked_attention import granger_causality, GrangerCausalityTest
 
 
 class Model(nn.Module):
@@ -38,7 +38,7 @@ class Model(nn.Module):
         changed_input = rearrange(changed_input, 'b d n -> b n d')
         channel_mask = None
         if self.mask == 'granger':
-            channel_mask = granger_causality(changed_input.detach().cpu().numpy())
+            channel_mask = GrangerCausalityTest(changed_input.detach().cpu().numpy())
             channel_mask = torch.from_numpy(channel_mask).to(x_enc.device)
             channel_mask = channel_mask.unsqueeze(1)
 
