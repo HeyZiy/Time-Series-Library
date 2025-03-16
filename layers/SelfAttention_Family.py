@@ -416,7 +416,7 @@ class GrangerAttention(nn.Module):
 
         scores = torch.einsum("blhe,bshe->bhls", queries, keys)
 
-        if self.mask_flag:
+        if self.mask_flag and attn_mask is not None:
             scores.masked_fill_(attn_mask == 0, -np.inf)
         A = self.dropout(torch.softmax(scale * scores, dim=-1))
         V = torch.einsum("bhls,bshd->blhd", A, values)

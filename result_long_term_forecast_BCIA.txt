@@ -32,7 +32,7 @@ mse:49624.9765625, mae:161.7354736328125, mape:0.17917023599147797, dtw:Not calc
 BCIA_48_6_DLinear_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:56665.28515625, mae:176.46255493164062, mape:0.2683885097503662, dtw:Not calculated
 
-消融格兰杰因果掩码
+===无格兰杰因果掩码，说明确实直接使用因素会比较差
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:50596.4140625, mae:165.53768920898438, mape:0.18250443041324615, dtw:Not calculated
 
@@ -44,7 +44,7 @@ mse:47883.56640625, mae:159.6836700439453, mape:0.17716358602046967, dtw:Not cal
 
 BCIA_48_12_iCross_custom_ftMS_sl48_ll48_pl12_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:50435.00390625, mae:163.084716796875, mape:0.1818036586046219, dtw:Not calculated
-
-traffic_48_6_VCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el1_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:48816.0546875, mae:164.22425842285156, mape:0.1938381940126419, dtw:Not calculated
+===全互注意力掩码，说明因素基本没起效果
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:46898.75390625, mae:158.55113220214844, mape:0.17369268834590912, dtw:Not calculated
 

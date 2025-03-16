@@ -11,7 +11,9 @@ class Model(nn.Module):
 
     def __init__(self, configs):
         super(Model, self).__init__()
-        self.mask = 'granger'
+        # self.mask = 'granger'
+        # self.mask = None
+        self.mask = "zero"
         self.seq_len = configs.seq_len
         self.pred_len = configs.pred_len
         self.patch_len = configs.patch_len
@@ -41,10 +43,13 @@ class Model(nn.Module):
             channel_mask = GrangerCausalityTest(changed_input.detach().cpu().numpy())
             channel_mask = torch.from_numpy(channel_mask).to(x_enc.device)
             channel_mask = channel_mask.unsqueeze(1)
+        elif self.mask == 'zero':
+            channel_mask = torch.eye(changed_input.shape[1], changed_input.shape[1],dtype=torch.bool).to(x_enc.device)
+            channel_mask = channel_mask.unsqueeze(0).unsqueeze(0)
 
         enc_out_dim, enc_out_time = self.enc_embedding(x_enc, x_mark_enc)
 
-        enc_out, attns = self.encoder(enc_out_dim, enc_out_time, channel_mask,attn_mask=None)
+        enc_out, attns = self.encoder(enc_out_dim, enc_out_time, channel_mask, attn_mask=None)
 
         dec_out = self.projection(enc_out).permute(0, 2, 1)[:, :, :N]
 

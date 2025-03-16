@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import f
-import random
+
+
 ### 格兰杰因果修改
 def create_lagged_matrix(arr, max_lag):
     lagged = []
@@ -67,7 +68,7 @@ for col in cols:
     ex_data = np.array(data[col])
     # ex_data = moving_average(ex_data, 48)
     granger_results = GrangerCausalityTest(ex_data, flow_data)
-    print(f"传递熵: {granger_results}")
+    print(f"格兰杰因果结果: {granger_results}")
 
 '''延迟推测'''
 ks = [1,2,3,4,5,6,7]
