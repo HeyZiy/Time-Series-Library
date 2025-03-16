@@ -1,3 +1,4 @@
+import numpy as np
 from numpy import array, zeros, full, argmin, inf, ndim
 from scipy.spatial.distance import cdist
 from math import isinf
@@ -32,7 +33,7 @@ def dtw(x, y, dist, warp=1, w=inf, s=1.0):
     D1 = D0[1:, 1:]  # view
     for i in range(r):
         for j in range(c):
-            if (isinf(w) or (max(0, i - w) <= j <= min(c, i + w))):
+            if isinf(w) or (max(0, i - w) <= j <= min(c, i + w)):
                 D1[i, j] = dist(x[i], y[j])
     C = D1.copy()
     jrange = range(c)
@@ -118,10 +119,9 @@ if __name__ == '__main__':
     w = inf
     s = 1.0
     if 1:  # 1-D numeric
-        from sklearn.metrics.pairwise import manhattan_distances
         x = [0, 0, 1, 1, 2, 4, 2, 1, 2, 0]
         y = [1, 1, 1, 2, 2, 2, 2, 3, 2, 0]
-        dist_fun = manhattan_distances
+        dist_fun = lambda x, y: np.abs(x - y)
         w = 1
         # s = 1.2
     elif 0:  # 2-D numeric

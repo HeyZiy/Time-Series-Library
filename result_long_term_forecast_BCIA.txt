@@ -45,3 +45,6 @@ mse:47883.56640625, mae:159.6836700439453, mape:0.17716358602046967, dtw:Not cal
 BCIA_48_12_iCross_custom_ftMS_sl48_ll48_pl12_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:50435.00390625, mae:163.084716796875, mape:0.1818036586046219, dtw:Not calculated
 
+traffic_48_6_VCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el1_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:48816.0546875, mae:164.22425842285156, mape:0.1938381940126419, dtw:Not calculated
+

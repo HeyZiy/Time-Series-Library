@@ -139,6 +139,15 @@ if __name__ == '__main__':
     # TimeXer、patchTST
     parser.add_argument('--patch_len', type=int, default=16, help='patch length')
     parser.add_argument('--stride', type=int, default=8, help='stride')
+    # VCformer
+    parser.add_argument('--snap_size', type=int, default=16,
+                        help='snapshot size for Koopman Temporal Detector')
+    parser.add_argument('--proj_dim', type=int, default=128,
+                        help='projection dim of Koopman space')
+    parser.add_argument('--hidden_dim', type=int, default=256,
+                        help='hidden dim of Koopman Enc/Dec')
+    parser.add_argument('--hidden_layers', type=int, default=1,
+                        help='hidden layers of Koopman Temporal Detector')
 
     args = parser.parse_args()
     if torch.cuda.is_available() and args.use_gpu:

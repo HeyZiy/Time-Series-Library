@@ -425,3 +425,111 @@ class GrangerAttention(nn.Module):
             return V.contiguous(), A
         else:
             return V.contiguous(), None
+
+### VCformer
+class VarCorAttention(nn.Module):
+    def __init__(self, args, mask_flag=True, factor=5, scale=None, attention_dropout=0.1, output_attention=False) -> None:
+        super(VarCorAttention, self).__init__()
+
+        self.scale = scale
+        self.mask_flag = mask_flag
+        self.output_attention = output_attention
+        self.dropout = nn.Dropout(attention_dropout)
+
+    def origin_compute_cross_cor(self, queries, keys):
+        q_fft = torch.fft.rfft(queries, dim=-1)
+        k_fft = torch.fft.rfft(keys, dim=-1)
+
+        res = q_fft*k_fft
+        corr = torch.fft.irfft(res, dim=-1)
+        corr = corr.mean(dim=-1)
+        return corr
+
+    def compute_cross_cor(self, queries, keys):
+        q_fft = torch.fft.rfft(queries, dim=-1)
+        k_fft = torch.fft.rfft(keys, dim=-1)
+        q_fft = q_fft.unsqueeze(1)  # [D,1,T/2+1]
+        k_fft = torch.conj(k_fft.unsqueeze(0))  # [1,D,T/2+1]
+        res = q_fft*k_fft  # [D,D,T/2+1]
+        corr = torch.fft.irfft(res, dim=-1)
+        corr = corr.mean(dim=-1)
+
+        return corr
+
+    def optimized_compute_cross_cor(self, queries, keys):
+        # Perform batched FFT
+        q_fft = torch.fft.rfft(queries, dim=-1)
+        k_fft = torch.fft.rfft(keys, dim=-1)
+
+        # Expand dimensions for broadcasting
+        q_fft = q_fft.unsqueeze(2)  # [B, D, 1, T/2+1]
+        k_fft = torch.conj(k_fft.unsqueeze(1))  # [B, 1, D, T/2+1]
+
+        # Element-wise multiplication and batched inverse FFT
+        res = q_fft * k_fft  # [B, D, D, T/2+1]
+        corr = torch.fft.irfft(res, dim=-1)
+
+        # Mean across the time dimension
+        corr = corr.mean(dim=-1)
+
+        return corr
+
+    def forward(self, queries, keys, values, attn_mask, tau=None, delta=None):
+
+        B, D, T = queries.shape
+        _, S, _ = values.shape
+        corr = torch.zeros(B, D, D).to(queries.device)
+        scale = self.scale or 1./sqrt(T)
+
+        # for i in range(B):
+        #     for j in range(D):
+        #         corr[[i], [j], :] = self.origin_compute_cross_cor(
+        #             queries[[i], [j], :], keys[[i], :, :])
+
+        # for i in range(B):
+        #     corr[[i], :, :] = self.compute_cross_cor(
+        #         queries[[i], :, :], keys[[i], :, :])
+        corr = self.optimized_compute_cross_cor(queries, keys)
+        if self.mask_flag:
+            if attn_mask is None:
+                attn_mask = TriangularCausalMask(B, T, device=queries.device)
+        corr = torch.softmax(corr*scale, dim=-1)
+        V = torch.einsum("bsd,bde->bse", corr, values)
+        if self.output_attention:
+            return V.contiguous(), corr
+        else:
+            return V.contiguous(), None
+
+class VarCorAttentionLayer(nn.Module):
+    def __init__(self, attention, d_model, n_heads, d_keys=None,
+                 d_values=None):
+        super(VarCorAttentionLayer, self).__init__()
+
+        d_keys = d_keys or (d_model // n_heads)
+        d_values = d_values or (d_model // n_heads)
+
+        self.inner_attention = attention
+        self.query_projection = nn.Linear(d_model, d_keys * n_heads)
+        self.key_projection = nn.Linear(d_model, d_keys * n_heads)
+        self.value_projection = nn.Linear(d_model, d_values * n_heads)
+        self.out_projection = nn.Linear(d_values * n_heads, d_model)
+        self.n_heads = n_heads
+
+    def forward(self, queries, keys, values, attn_mask, tau=None, delta=None):
+        B, D, L = queries.shape
+        _, _, S = keys.shape
+
+        queries = self.query_projection(queries)
+        keys = self.key_projection(keys)
+        values = self.value_projection(values)
+        out, attn = self.inner_attention(
+            queries,
+            keys,
+            values,
+            attn_mask,
+            tau=tau,
+            delta=delta
+        )
+        out = out.view(B, D, -1)
+
+        return self.out_projection(out), attn

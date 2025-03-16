@@ -4,5 +4,7 @@
 
 #./scripts/long_term_forecast_BCIA_MS/TimeXer.sh
 #./scripts/long_term_forecast_BCIA_MS/iTransformer.sh
+./scripts/long_term_forecast_BCIA_MS/VCformer.sh
 
-./scripts/long_term_forecast_BCIA_MS/iCross.sh
+
+#./scripts/long_term_forecast_BCIA_MS/iCross.sh
