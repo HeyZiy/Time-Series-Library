@@ -109,6 +109,7 @@ def GrangerCausalityTest(x_enc, lag=4, significance_level=0.2, epo=0.0001):
                 f_statistic = ((RSS_without_all - RSS_with_all) / df1) / (RSS_with_all / df2)
                 p_value = 1 - f.cdf(f_statistic, df1, df2)
                 granger_results[b] = (p_value < significance_level)
+                # print(i,j,p_value < significance_level)
             all_result[:, i,j] = granger_results
 
     return all_result

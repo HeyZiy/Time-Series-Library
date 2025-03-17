@@ -362,12 +362,9 @@ class MyTwoStageAttentionLayer(nn.Module):
         #求patch相关性
         time_in = rearrange(time_in, 'b ts_d seg_num d_model -> (b ts_d) seg_num d_model')
         time_enc, attn = self.time_attention(time_in, time_in, time_in, attn_mask=None, tau=None, delta=None)
-        # b ts_d d_model
         time_in = time_in + self.dropout(time_enc)
         time_in = self.norm3(time_in)
-        # b ts_d (seg_num d_model)
         time_in = time_in + self.dropout(self.MLP2(time_in))
-        # b ts_d d_model
         time_in = self.norm4(time_in)
         time_in = rearrange(time_in, '(b ts_d) seg_num d_model -> b ts_d seg_num d_model', b=batch)
 
@@ -388,7 +385,7 @@ class MyTwoStageAttentionLayer(nn.Module):
         all_enc = self.norm5(all_enc)
         all_enc = all_enc + self.dropout(self.MLP3(all_enc))
         all_enc = self.norm6(all_enc)
-
+        # print(dim_in.shape, time_in.shape, all_enc.shape)
         return dim_in, time_in, all_enc
 
 

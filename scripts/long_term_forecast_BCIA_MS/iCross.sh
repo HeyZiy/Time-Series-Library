@@ -1,5 +1,6 @@
 model_name=iCross
-pred_lens=(6 12 24 48)
+#pred_lens=(6 12 24 48)
+pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
@@ -13,6 +14,7 @@ do
     --seq_len 48 \
     --pred_len "$pred_len" \
     --e_layers 2 \
+    --stride 4 \
     --factor 3 \
     --des 'Exp' \
     --d_model 128 \

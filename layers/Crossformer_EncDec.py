@@ -160,9 +160,9 @@ class CrossEncoder(nn.Module):
             self.norm_time = nn.LayerNorm(d_model)
             self.norm_all = nn.LayerNorm(d_model)
 
-    def forward(self, x_dim, x_time,non_granger_causal_features = None, attn_mask = None):
+    def forward(self, x_dim, x_time, attn_mask = None):
         for block in self.encode_blocks:
-            x_dim, x_time, x_all = block(x_dim, x_time,non_granger_causal_features)
+            x_dim, x_time, x_all = block(x_dim, x_time,attn_mask)
             if self.norm_all is not None:
                 x_dim = self.norm_dim(x_dim)
                 x_time = self.norm_time(x_time)

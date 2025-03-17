@@ -44,9 +44,9 @@ mse:47883.56640625, mae:159.6836700439453, mape:0.17716358602046967, dtw:Not cal
 
 BCIA_48_12_iCross_custom_ftMS_sl48_ll48_pl12_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:50435.00390625, mae:163.084716796875, mape:0.1818036586046219, dtw:Not calculated
-===全互注意力掩码，说明因素基本没起效果
+===（1）取消互注意力，说明因素基本没起效果
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:46898.75390625, mae:158.55113220214844, mape:0.17369268834590912, dtw:Not calculated
+mse:47893.7265625, mae:158.968017578125, mape:0.17520657181739807, dtw:Not calculated
 
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:48855.953125, mae:163.38624572753906, mape:0.18419474363327026, dtw:Not calculated
@@ -56,4 +56,28 @@ mse:48313.84375, mae:162.88954162597656, mape:0.1825457662343979, dtw:Not calcul
 
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:47530.6484375, mae:160.30833435058594, mape:0.18187303841114044, dtw:Not calculated
+===（2）自改版本，与（1）相比，说明时间戳还是有影响的
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:48107.30859375, mae:160.15623474121094, mape:0.17656253278255463, dtw:Not calculated
+===V2当前
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:48453.390625, mae:160.6674346923828, mape:0.1771135777235031, dtw:Not calculated
+===V2全注意力
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:51417.30859375, mae:166.72946166992188, mape:0.19149242341518402, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:50685.27734375, mae:166.2262420654297, mape:0.1940394639968872, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:49200.6484375, mae:164.14016723632812, mape:0.19400228559970856, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:46593.58203125, mae:156.69601440429688, mape:0.16990439593791962, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:50009.1015625, mae:163.16978454589844, mape:0.18170645833015442, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:48335.80859375, mae:158.48841857910156, mape:0.1740170270204544, dtw:Not calculated
 
