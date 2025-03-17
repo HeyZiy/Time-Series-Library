@@ -1,11 +1,12 @@
 model_name=iTransformer
+dataset=AirportPassenger
 pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
     --is_training 1 \
     --root_path ./dataset/BCIA/ \
-    --data_path BCIA.csv \
+    --data_path $dataset.csv \
     --model_id BCIA_48_"$pred_len" \
     --model $model_name \
     --data custom \

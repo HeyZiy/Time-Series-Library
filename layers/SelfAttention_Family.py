@@ -346,34 +346,25 @@ class MyTwoStageAttentionLayer(nn.Module):
         self.dropout_time = nn.Dropout(dropout)
 
 
-    def forward(self, dim_in,time_in, attn_mask=None, tau=None, delta=None):
+    def forward(self, dim_in, time_in, attn_mask=None, tau=None, delta=None):
         # Cross Time Stage: Directly apply MSA to each dimension
         #d_model 是 时序长度经过时间序列长度线性变换所得
         #x: b ts_d seg_num d_model
         (batch, l, d_model) = dim_in.shape
 
         #求特征相关性
-        dim_enc, attn = self.dim_attention(
-            dim_in, dim_in, dim_in, attn_mask, tau=None, delta=None
-        )
-        #b l d_model
+        dim_enc, attn = self.dim_attention(dim_in, dim_in, dim_in, attn_mask, tau=None, delta=None) #b l d_model
         dim_in = dim_in + self.dropout(dim_enc)
         dim_in = self.norm1(dim_in)
-
-        #b ts_d (seg_num d_model)
-        dim_in = dim_in + self.dropout(self.MLP1(dim_in))
-        # b l d_model
-        dim_in = self.norm2(dim_in)
+        dim_in = dim_in + self.dropout(self.MLP1(dim_in))#b ts_d (seg_num d_model)
+        dim_in = self.norm2(dim_in)# b l d_model
 
         #求patch相关性
         time_in = rearrange(time_in, 'b ts_d seg_num d_model -> (b ts_d) seg_num d_model')
-        time_enc, attn = self.time_attention(
-            time_in, time_in, time_in, attn_mask=None, tau=None, delta=None
-        )
+        time_enc, attn = self.time_attention(time_in, time_in, time_in, attn_mask=None, tau=None, delta=None)
         # b ts_d d_model
         time_in = time_in + self.dropout(time_enc)
         time_in = self.norm3(time_in)
-
         # b ts_d (seg_num d_model)
         time_in = time_in + self.dropout(self.MLP2(time_in))
         # b ts_d d_model

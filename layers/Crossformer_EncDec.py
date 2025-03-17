@@ -131,7 +131,7 @@ class Decoder(nn.Module):
         return final_predict
 
 
-### todo:自增,区别在哪
+### 自增
 class MyScaleBlock(nn.Module):
     def __init__(self, configs,seg_num, d_model, n_heads, d_ff, depth, dropout, factor=10):
         super(MyScaleBlock, self).__init__()
@@ -140,7 +140,6 @@ class MyScaleBlock(nn.Module):
             self.encode_layers.append(MyTwoStageAttentionLayer(configs, seg_num, factor, d_model, n_heads, d_ff, dropout))
 
     def forward(self, x_dim, x_time,non_granger_causal_features = None, attn_mask=None, tau=None, delta=None):
-        # _, ts_dim, _ = x_dim.shape
         for layer in self.encode_layers:
             x_dim, x_time, x_all = layer(x_dim, x_time, non_granger_causal_features)
         return x_dim, x_time, x_all

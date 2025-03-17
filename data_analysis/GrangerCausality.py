@@ -54,8 +54,21 @@ df_train_transformed = df_train.diff().dropna()
 # for col in cols:
 #     print(f'kpss Test: {col}')
 #     kpss_test(df_train_transformed[col])
-from statsmodels.tsa.api import VAR
+'''移动平均'''
+from statsmodels.tsa.seasonal import STL
+stl = STL(df["OT"], period=48).fit()
+df_train_trend = df
+df_train_trend["OT"] =df["OT"]- stl.seasonal
+import plotly.express as px
+fig = px.line(df_train_trend, facet_col="company", facet_col_wrap=1)
+fig.update_yaxes(matches=None)
+fig.show()
+cols = df_train_trend.columns
+for col in cols:
+    print(f'kpss Test: {col}')
+    kpss_test(df_train_trend[col])
 '''VAR''''''Durbin-Watson检验'''
+from statsmodels.tsa.api import VAR
 model = VAR(df_train)
 # for i in [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]:
 #     result = model.fit(i)
