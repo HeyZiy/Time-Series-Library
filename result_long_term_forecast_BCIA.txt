@@ -65,19 +65,10 @@ mse:48453.390625, mae:160.6674346923828, mape:0.1771135777235031, dtw:Not calcul
 ===V2全注意力
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:51417.30859375, mae:166.72946166992188, mape:0.19149242341518402, dtw:Not calculated
+===V2当前加lagpatch，感觉没起作用
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:47649.83984375, mae:161.00753784179688, mape:0.19590547680854797, dtw:Not calculated
 
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:50685.27734375, mae:166.2262420654297, mape:0.1940394639968872, dtw:Not calculated
-
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:49200.6484375, mae:164.14016723632812, mape:0.19400228559970856, dtw:Not calculated
-
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:46593.58203125, mae:156.69601440429688, mape:0.16990439593791962, dtw:Not calculated
-
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:50009.1015625, mae:163.16978454589844, mape:0.18170645833015442, dtw:Not calculated
-
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:48335.80859375, mae:158.48841857910156, mape:0.1740170270204544, dtw:Not calculated
+mse:47874.2421875, mae:161.29302978515625, mape:0.19466063380241394, dtw:Not calculated
 

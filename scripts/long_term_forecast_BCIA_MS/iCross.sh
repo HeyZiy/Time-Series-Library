@@ -20,5 +20,6 @@ do
     --d_model 128 \
     --d_ff 512 \
     --batch_size 128 \
+    --learning_rate 0.0001 \
     --itr 1
 done
