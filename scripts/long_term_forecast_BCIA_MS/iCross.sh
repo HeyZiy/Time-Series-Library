@@ -14,7 +14,8 @@ do
     --seq_len 48 \
     --pred_len "$pred_len" \
     --e_layers 2 \
-    --stride 4 \
+    --stride 12 \
+    --patch_len 12 \
     --factor 3 \
     --des 'Exp' \
     --d_model 128 \

@@ -23,11 +23,11 @@ mse:51289.6796875, mae:167.7046661376953, mape:0.25765320658683777, dtw:Not calc
 BCIA_48_48_PatchTST_custom_ftS_sl48_ll48_pl48_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:55193.76953125, mae:174.3624725341797, mape:0.2716229259967804, dtw:Not calculated
 
-BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:50265.171875, mae:160.6307373046875, mape:0.19974039494991302, dtw:Not calculated
+================已更新BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+================已更新mse:50265.171875, mae:160.6307373046875, mape:0.19974039494991302, dtw:Not calculated
 
-BCIA_48_6_iTransformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:49624.9765625, mae:161.7354736328125, mape:0.17917023599147797, dtw:Not calculated
+================已更新BCIA_48_6_iTransformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+================已更新mse:49624.9765625, mae:161.7354736328125, mape:0.17917023599147797, dtw:Not calculated
 
 BCIA_48_6_DLinear_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:56665.28515625, mae:176.46255493164062, mape:0.2683885097503662, dtw:Not calculated
@@ -75,6 +75,20 @@ mse:47874.2421875, mae:161.29302978515625, mape:0.19466063380241394, dtw:Not cal
 BCIA_48_6_Crossformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:43475.23046875, mae:149.4578399658203, mape:0.15996350347995758, dtw:Not calculated
 
+================已更新BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+但是说明patch长度好像影响不大？
+================已更新mse:44569.09375, mae:153.8096923828125, mape:0.16476815938949585, dtw:Not calculated
+
+BCIA_48_6_iTransformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:46692.3671875, mae:156.832275390625, mape:0.17921073734760284, dtw:Not calculated
+
+BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:49290.75390625, mae:160.3089599609375, mape:0.21711543202400208, dtw:Not calculated
+
 BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:44569.09375, mae:153.8096923828125, mape:0.16476815938949585, dtw:Not calculated
+mse:43842.4375, mae:153.01492309570312, mape:0.168878436088562, dtw:Not calculated
+
+================已更新BCIA_48_6_Crossformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc9_ebtimeF_dtTrue_Exp_0
+crossformer的优势与路由数量无关
+================已更新mse:42730.33203125, mae:149.60252380371094, mape:0.16202110052108765, dtw:Not calculated
 

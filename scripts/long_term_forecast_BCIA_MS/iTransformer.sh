@@ -1,5 +1,5 @@
 model_name=iTransformer
-dataset=AirportPassenger
+dataset=BCIA
 pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
