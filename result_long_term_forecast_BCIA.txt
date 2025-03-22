@@ -14,8 +14,8 @@ BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_
 mse:54122.2421875, mae:169.99444580078125, mape:0.22122561931610107, dtw:Not calculated
 ==============================================================================================================
 250226更换数据
-BCIA_48_6_PatchTST_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
-mse:48083.56640625, mae:162.4342498779297, mape:0.22988376021385193, dtw:Not calculated
+================已更新BCIA_48_6_PatchTST_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0
+================已更新mse:48083.56640625, mae:162.4342498779297, mape:0.22988376021385193, dtw:Not calculated
 
 BCIA_48_24_PatchTST_custom_ftS_sl48_ll48_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:51289.6796875, mae:167.7046661376953, mape:0.25765320658683777, dtw:Not calculated

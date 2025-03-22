@@ -31,55 +31,55 @@ class FlattenHead(nn.Module):
         x = self.dropout(x)
         return x
 
-class PatchFCEmbedding(nn.Module):
-    def __init__(self, configs):
-        super(PatchFCEmbedding, self).__init__()
-        # Patching
-        self.patch_len = configs.patch_len
-        self.stride = configs.stride
-        self.padding_patch_layer = nn.ReplicationPad1d((0, 0))
-        self.d_model = configs.d_model // configs.patch_len
-
-        # Backbone, Input encoding: projection of feature vectors onto a d-dim vector space
-        self.value_embedding = nn.Linear(1, self.d_model, bias=False)
-
-        # Positional embedding
-        self.position_mask = nn.Parameter(torch.zeros(configs.enc_in * configs.patch_len, configs.enc_in * configs.patch_len))
-        self.position_embedding = PositionalEmbedding(self.d_model)
-
-        # encoder as embedding
-        self.embedding = Encoder(
-            [
-                EncoderLayer(
-                    AttentionLayer(
-                        FullAttention(True, configs.factor, attention_dropout=configs.dropout,
-                                      output_attention=False), self.d_model, configs.n_heads),
-                    self.d_model,
-                    configs.d_ff,
-                    dropout=configs.dropout,
-                    activation=configs.activation
-                ) for l in range(configs.e_layers)
-            ],
-        )
-        # Residual dropout
-        self.dropout = nn.Dropout(configs.dropout)
-
-    def forward(self, x):
-        # do patching
-        x = self.padding_patch_layer(x)
-        n_vars = x.shape[1]
-        # Input encoding
-        x = x.unfold(dimension=-1, size=self.patch_len, step=self.stride) # B, N, Seg , PatchLen
-        seq_num = x.shape[2]
-        x = nn.functional.relu(self.value_embedding(x.unsqueeze(-1))) # B, N, Seg , PatchLen, d_model
-        mask = AtteMask(x.shape[0], self.position_mask)
-        x = rearrange(x, 'b n seg_num patch_len d_model -> (b seg_num) (n patch_len) d_model')
-        x = x +self.position_embedding(x)
-        # Input encoding
-        x,_ = self.embedding(x,mask)
-        x = rearrange(x, '(b seg_num) (n patch_len) d_model -> (b n) seg_num (patch_len d_model)',
-                      patch_len=self.patch_len,seg_num=seq_num)
-        return self.dropout(x), n_vars
+# class PatchFCEmbedding(nn.Module):
+#     def __init__(self, configs):
+#         super(PatchFCEmbedding, self).__init__()
+#         # Patching
+#         self.patch_len = configs.patch_len
+#         self.stride = configs.stride
+#         self.padding_patch_layer = nn.ReplicationPad1d((0, 0))
+#         self.d_model = configs.d_model // configs.patch_len
+#
+#         # Backbone, Input encoding: projection of feature vectors onto a d-dim vector space
+#         self.value_embedding = nn.Linear(1, self.d_model, bias=False)
+#
+#         # Positional embedding
+#         self.position_mask = nn.Parameter(torch.zeros(configs.enc_in * configs.patch_len, configs.enc_in * configs.patch_len))
+#         self.position_embedding = PositionalEmbedding(self.d_model)
+#
+#         # encoder as embedding
+#         self.embedding = Encoder(
+#             [
+#                 EncoderLayer(
+#                     AttentionLayer(
+#                         FullAttention(True, configs.factor, attention_dropout=configs.dropout,
+#                                       output_attention=False), self.d_model, configs.n_heads),
+#                     self.d_model,
+#                     configs.d_ff,
+#                     dropout=configs.dropout,
+#                     activation=configs.activation
+#                 ) for l in range(configs.e_layers)
+#             ],
+#         )
+#         # Residual dropout
+#         self.dropout = nn.Dropout(configs.dropout)
+#
+#     def forward(self, x):
+#         # do patching
+#         x = self.padding_patch_layer(x)
+#         n_vars = x.shape[1]
+#         # Input encoding
+#         x = x.unfold(dimension=-1, size=self.patch_len, step=self.stride) # B, N, Seg , PatchLen
+#         seq_num = x.shape[2]
+#         x = nn.functional.relu(self.value_embedding(x.unsqueeze(-1))) # B, N, Seg , PatchLen, d_model
+#         mask = AtteMask(x.shape[0], self.position_mask)
+#         x = rearrange(x, 'b n seg_num patch_len d_model -> (b seg_num) (n patch_len) d_model')
+#         x = x +self.position_embedding(x)
+#         # Input encoding
+#         x,_ = self.embedding(x,mask)
+#         x = rearrange(x, '(b seg_num) (n patch_len) d_model -> (b n) seg_num (patch_len d_model)',
+#                       patch_len=self.patch_len,seg_num=seq_num)
+#         return self.dropout(x), n_vars
 
 class Model(nn.Module):
     """
