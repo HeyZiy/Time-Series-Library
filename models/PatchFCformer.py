@@ -4,7 +4,7 @@ from torch import nn
 
 from layers.SelfAttention_Family import FullAttention, AttentionLayer
 from layers.Transformer_EncDec import Encoder, EncoderLayer
-from layers.Embed import PositionalEmbedding
+from layers.Embed import PositionalEmbedding, PatchEmbedding
 from utils.masking import AtteMask
 
 
@@ -97,7 +97,7 @@ class Model(nn.Module):
         padding = configs.stride
 
         # patching and embedding
-        self.patch_embedding = PatchFCEmbedding(configs)
+        self.patch_embedding = PatchEmbedding(configs)
 
         # Encoder
         self.encoder = Encoder(
