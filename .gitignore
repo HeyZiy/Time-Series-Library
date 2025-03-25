@@ -1,2 +1,9 @@
 checkpoints/
-/dataset/
+# 忽略整个文件夹
+
+dataset/illness
+dataset/electricity
+dataset/ETT-small
+dataset/exchange_rate
+dataset/traffic
+dataset/weather

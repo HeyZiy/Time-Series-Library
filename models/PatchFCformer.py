@@ -94,10 +94,14 @@ class Model(nn.Module):
         super().__init__()
         self.seq_len = configs.seq_len
         self.pred_len = configs.pred_len
+        self.cov_len = 5 #当前的延迟考虑两个小时
         padding = configs.stride
 
         # patching and embedding
-        self.patch_embedding = PatchEmbedding(configs)
+        self.conv1 = nn.Conv2d(1, configs.enc_in, kernel_size=(4,self.cov_len), stride=1,
+                               padding=(0,self.cov_len//2))
+        self.patch_embedding = PatchEmbedding(
+            configs.d_model, configs.patch_len, configs.stride, padding, configs.dropout)
 
         # Encoder
         self.encoder = Encoder(
@@ -117,7 +121,7 @@ class Model(nn.Module):
 
         # Prediction Head
         self.head_nf = configs.d_model * \
-                       int((configs.seq_len - configs.patch_len) / configs.stride + 1)
+                       int((configs.seq_len - configs.patch_len) / configs.stride + 2)
         self.head = FlattenHead(configs.enc_in, self.head_nf, configs.pred_len,
                                 head_dropout=configs.dropout)
 
@@ -130,7 +134,9 @@ class Model(nn.Module):
         x_enc /= stdev
 
         # do patching and embedding
-        x_enc = x_enc.permute(0, 2, 1)
+        x_enc = rearrange(x_enc, 'b seq n -> b 1 n seq')
+        x_enc = self.conv1(x_enc)
+        x_enc = rearrange(x_enc, 'b n 1 seq -> b n seq')
         # u: [bs * nvars x patch_num x d_model]
         enc_out, n_vars = self.patch_embedding(x_enc)
 
