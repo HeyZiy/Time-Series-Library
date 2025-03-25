@@ -125,6 +125,9 @@ class Model(nn.Module):
         self.head = FlattenHead(configs.enc_in, self.head_nf, configs.pred_len,
                                 head_dropout=configs.dropout)
 
+        # Aux fusion
+        self.fc = nn.Linear(configs.enc_in * 2, configs.enc_in)
+
     def forecast(self, x_enc, x_mark_enc, x_dec, x_mark_dec):
         # Normalization from Non-stationary Transformer
         means = x_enc.mean(1, keepdim=True).detach()
@@ -134,9 +137,11 @@ class Model(nn.Module):
         x_enc /= stdev
 
         # do patching and embedding
-        x_enc = rearrange(x_enc, 'b seq n -> b 1 n seq')
-        x_enc = self.conv1(x_enc)
-        x_enc = rearrange(x_enc, 'b n 1 seq -> b n seq')
+        x_enc_c = rearrange(x_enc, 'b seq n -> b 1 n seq')
+        x_enc_c = self.conv1(x_enc_c)
+        x_enc_c = rearrange(x_enc_c, 'b n 1 seq -> b seq n')
+        x_enc = torch.cat((x_enc, x_enc_c), dim=-1)
+        x_enc = rearrange(x_enc, 'b seq n -> b n seq')
         # u: [bs * nvars x patch_num x d_model]
         enc_out, n_vars = self.patch_embedding(x_enc)
 
@@ -152,6 +157,8 @@ class Model(nn.Module):
         # Decoder
         dec_out = self.head(enc_out)  # z: [bs x nvars x target_window]
         dec_out = dec_out.permute(0, 2, 1)
+
+        dec_out = self.fc(dec_out)
 
         # De-Normalization from Non-stationary Transformer
         dec_out = dec_out * \
