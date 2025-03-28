@@ -17,4 +17,7 @@ mse:49848.6171875, mae:164.67013549804688, mape:0.23279094696044922, dtw:Not cal
 
 BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:45770.24609375, mae:158.7979278564453, mape:0.19260349869728088, dtw:Not calculated
+### 借鉴了CATS的思路，目前大小有点提升了。
+BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
+mse:44626.62890625, mae:155.53341674804688, mape:0.17839352786540985, dtw:Not calculated
 

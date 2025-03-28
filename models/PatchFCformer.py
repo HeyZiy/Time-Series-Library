@@ -158,7 +158,7 @@ class Model(nn.Module):
         dec_out = self.head(enc_out)  # z: [bs x nvars x target_window]
         dec_out = dec_out.permute(0, 2, 1)
 
-        dec_out = self.fc(dec_out)
+        dec_out = self.fc(dec_out) + dec_out[:,:,:n_vars//2]
 
         # De-Normalization from Non-stationary Transformer
         dec_out = dec_out * \
