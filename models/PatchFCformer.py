@@ -1,15 +1,27 @@
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from einops import rearrange, repeat
-from layers.Crossformer_EncDec import scale_block, Encoder, Decoder, DecoderLayer
-from layers.Embed import PatchEmbedding
-from layers.SelfAttention_Family import AttentionLayer, FullAttention, TwoStageAttentionLayer
-from models.PatchTST import FlattenHead
-
-
 from math import ceil
 
+import torch
+import torch.nn as nn
+from einops import rearrange
+
+from layers.Embed import PatchEmbedding
+from layers.SelfAttention_Family import TwoStageAttentionLayer
+
+
+class scale_block(nn.Module):
+    def __init__(self, configs, d_model, n_heads, d_ff, depth, dropout,
+                 seg_num=10, factor=10):
+        super(scale_block, self).__init__()
+        self.encode_layers = nn.ModuleList()
+        for i in range(depth):
+            self.encode_layers.append(TwoStageAttentionLayer(configs, seg_num, factor, d_model, n_heads,
+                                                             d_ff, dropout))
+
+    def forward(self, x, attn_mask=None, tau=None, delta=None):
+        _, ts_dim, _, _ = x.shape
+        for layer in self.encode_layers:
+            x = layer(x)
+        return x, None
 
 class Model(nn.Module):
     """
@@ -20,66 +32,58 @@ class Model(nn.Module):
         self.enc_in = configs.enc_in
         self.seq_len = configs.seq_len
         self.pred_len = configs.pred_len
+        self.cov_len = 5 #当前的延迟考虑两个小时
         self.seg_len = 12
         self.win_size = 2
 
         # The padding operation to handle invisible sgemnet length
         self.pad_in_len = ceil(1.0 * configs.seq_len / self.seg_len) * self.seg_len
         self.pad_out_len = ceil(1.0 * configs.pred_len / self.seg_len) * self.seg_len
-        self.in_seg_num = self.pad_in_len // self.seg_len
-        self.out_seg_num = ceil(self.in_seg_num / (self.win_size ** (configs.e_layers - 1)))
-        self.head_nf = configs.d_model * self.out_seg_num
+        self.seg_num = self.pad_in_len // self.seg_len
+        self.d_model = configs.d_model
 
         # Embedding
+        self.conv1 = nn.Conv2d(1, configs.enc_in, kernel_size=(4,self.cov_len), stride=1,
+                                padding=(0,self.cov_len//2))
         self.enc_value_embedding = PatchEmbedding(configs.d_model, self.seg_len, self.seg_len, self.pad_in_len - configs.seq_len, 0)
         self.enc_pos_embedding = nn.Parameter(
-            torch.randn(1, configs.enc_in, self.in_seg_num, configs.d_model))
+            torch.randn(1, configs.enc_in*2, self.seg_num, configs.d_model))
         self.pre_norm = nn.LayerNorm(configs.d_model)
 
         # Encoder
-        self.encoder = Encoder(
-            [
-                scale_block(configs, 1 if l is 0 else self.win_size, configs.d_model, configs.n_heads, configs.d_ff,
-                            1, configs.dropout,
-                            self.in_seg_num if l is 0 else ceil(self.in_seg_num / self.win_size ** l), configs.factor
-                            ) for l in range(configs.e_layers)
-            ]
-        )
+        self.encoder = scale_block(configs, configs.d_model, configs.n_heads, configs.d_ff, configs.e_layers, configs.dropout,
+                                   self.seg_num , configs.factor)
         # Decoder
-        self.dec_pos_embedding = nn.Parameter(
-            torch.randn(1, configs.enc_in, (self.pad_out_len // self.seg_len), configs.d_model))
+        self.flatten = nn.Flatten(start_dim=-2)
+        self.linear = nn.Linear(self.seg_num * self.d_model, self.d_model)
+        self.dropout = nn.Dropout(configs.dropout)
 
-        self.decoder = Decoder(
-            [
-                DecoderLayer(
-                    TwoStageAttentionLayer(configs, (self.pad_out_len // self.seg_len), configs.factor, configs.d_model, configs.n_heads,
-                                           configs.d_ff, configs.dropout),
-                    AttentionLayer(
-                        FullAttention(False, configs.factor, attention_dropout=configs.dropout,
-                                      output_attention=False),
-                        configs.d_model, configs.n_heads),
-                    self.seg_len,
-                    configs.d_model,
-                    configs.d_ff,
-                    dropout=configs.dropout,
-                    # activation=configs.activation,
-                )
-                for l in range(configs.e_layers + 1)
-            ],
-        )
+        self.projection = nn.Linear(configs.d_model, configs.seq_len, bias=True)
 
-
-
+        # Aux fusion
+        self.fc = nn.Linear(configs.enc_in * 2, configs.enc_in)
     def forecast(self, x_enc, x_mark_enc, x_dec, x_mark_dec):
+        batch, L, N = x_enc.shape
         # embedding
-        x_enc, n_vars = self.enc_value_embedding(x_enc.permute(0, 2, 1))
+        x_enc_c = rearrange(x_enc, 'b seq n -> b 1 n seq')
+        x_enc_c = self.conv1(x_enc_c)
+        x_enc_c = rearrange(x_enc_c, 'b n 1 seq -> b seq n')
+        x_enc = torch.cat((x_enc, x_enc_c), dim=-1)
+        x_enc = rearrange(x_enc, 'b seq n -> b n seq')
+        x_enc, n_vars = self.enc_value_embedding(x_enc)
         x_enc = rearrange(x_enc, '(b d) seg_num d_model -> b d seg_num d_model', d = n_vars)
         x_enc += self.enc_pos_embedding
         x_enc = self.pre_norm(x_enc)
         enc_out, attns = self.encoder(x_enc)
 
-        dec_in = repeat(self.dec_pos_embedding, 'b ts_d l d -> (repeat b) ts_d l d', repeat=x_enc.shape[0])
-        dec_out = self.decoder(dec_in, enc_out)
+        enc_out = self.flatten(enc_out)
+        enc_out = self.linear(enc_out)
+        enc_out = self.dropout(enc_out) # b ts_d d_model
+
+        dec_out = self.projection(enc_out).permute(0, 2, 1)
+
+
+        dec_out = self.fc(dec_out) + dec_out[:,:,:n_vars//2]
         return dec_out
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec, mask=None):

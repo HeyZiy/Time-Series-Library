@@ -1,7 +1,8 @@
 import torch
 import torch.nn as nn
-from einops import rearrange, repeat
-from layers.SelfAttention_Family import TwoStageAttentionLayer, MyTwoStageAttentionLayer, iTwoStageAttentionLayer
+from einops import rearrange
+
+from layers.SelfAttention_Family import TwoStageAttentionLayer, MyTwoStageAttentionLayer
 
 
 class SegMerging(nn.Module):
@@ -186,19 +187,3 @@ class Cross_Encoder(nn.Module):
                 x_dim = self.norm_dim(x_dim)
 
         return x_dim, None
-
-class Cross_block(nn.Module):
-    def __init__(self, configs,seg_num, d_model, n_heads, d_ff, depth, dropout, factor=10):
-        super(Cross_block, self).__init__()
-
-        self.encode_layers = nn.ModuleList()
-
-        for i in range(depth):
-            self.encode_layers.append(iTwoStageAttentionLayer(configs,seg_num, factor, d_model, n_heads, d_ff, dropout))
-            # self.encode_layers.append(TSA(configs, seg_num, factor, d_model, n_heads, d_ff, dropout))
-
-    def forward(self, x_dim,attn_mask=None, tau=None, delta=None):
-
-        for layer in self.encode_layers:
-            x_dim = layer(x_dim, attn_mask)
-        return x_dim

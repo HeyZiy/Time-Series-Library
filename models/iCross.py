@@ -1,10 +1,93 @@
 import torch
 import torch.nn as nn
-from einops import rearrange
+from einops import rearrange,repeat
 
-from layers.Crossformer_EncDec import Cross_Encoder,Cross_block
+from layers.Crossformer_EncDec import Cross_Encoder
 from layers.Embed import PatchEmbedding
 from layers.masked_attention import Mahalanobis_mask,Granger_causality
+from layers.SelfAttention_Family import AttentionLayer,FullAttention
+
+
+class ITwoStageAttentionLayer(nn.Module):
+    def __init__(self, configs,
+                 seg_num, factor, d_model, n_heads, d_ff=None, dropout=0.1):
+        super(ITwoStageAttentionLayer, self).__init__()
+        d_ff = d_ff or 4 * d_model
+        self.time_attention = AttentionLayer(FullAttention(True, configs.factor, attention_dropout=configs.dropout,
+                                                           output_attention=False), d_model, n_heads)
+        self.dim_sender = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+                                                       output_attention=False), d_model, n_heads)
+        self.dim_receiver = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+                                                         output_attention=False), d_model, n_heads)
+
+        self.router = nn.Parameter(torch.randn(configs.enc_in, factor, d_model))
+
+        self.dropout = nn.Dropout(dropout)
+
+        self.norm1 = nn.LayerNorm(d_model)
+        self.norm2 = nn.LayerNorm(d_model)
+        self.norm3 = nn.LayerNorm(d_model)
+        self.norm4 = nn.LayerNorm(d_model)
+
+        self.MLP1 = nn.Sequential(nn.Linear(d_model, d_ff),
+                                  nn.GELU(),
+                                  nn.Linear(d_ff, d_model))
+        self.MLP2 = nn.Sequential(nn.Linear(d_model, d_ff),
+                                  nn.GELU(),
+                                  nn.Linear(d_ff, d_model))
+
+    def forward(self, x, attn_mask=None, tau=None, delta=None):
+        batch = x.shape[0]
+        time_in = rearrange(x, 'b ts_d seg_num d_model -> (b seg_num) ts_d d_model')
+        #求维度相关性
+        time_enc, attn = self.time_attention(
+            time_in, time_in, time_in, attn_mask=attn_mask, tau=None, delta=None
+        )
+        #(b ts_d) seg_num d_model
+        dim_in = time_in + self.dropout(time_enc)
+        dim_in = self.norm1(dim_in)
+        #(b ts_d) seg_num d_model
+        dim_in = dim_in + self.dropout(self.MLP1(dim_in))
+        # (b ts_d) seg_num d_model
+        dim_in = self.norm2(dim_in)
+
+
+
+        #(b seg_num) ts_d d_model
+        #发送的注意力信息
+        dim_send = rearrange(dim_in, '(b seg_num) ts_d d_model -> (b ts_d) seg_num d_model', b=batch)
+        #batch_router: bs x seg_num x factor x d_model
+        #路由机制
+        batch_router = repeat(self.router, 'seg_num factor d_model -> (repeat seg_num) factor d_model', repeat=batch)
+        #将发送信息聚合，这里计算的维度之间的注意力
+        dim_buffer, attn = self.dim_sender(batch_router, dim_send, dim_send, attn_mask=None, tau=None, delta=None)
+        #解耦注意力特征
+        dim_receive, attn = self.dim_receiver(dim_send, dim_buffer, dim_buffer, attn_mask=None, tau=None, delta=None)
+        dim_enc = dim_send + self.dropout(dim_receive)
+        dim_enc = self.norm3(dim_enc)
+        dim_enc = dim_enc + self.dropout(self.MLP2(dim_enc))
+        dim_enc = self.norm4(dim_enc)
+
+        final_out = rearrange(dim_enc, '(b ts_d) seg_num d_model -> b ts_d seg_num d_model', b=batch)
+
+        return final_out
+
+class Cross_block(nn.Module):
+    def __init__(self, configs,seg_num, d_model, n_heads, d_ff, depth, dropout, factor=10):
+        super(Cross_block, self).__init__()
+
+        self.encode_layers = nn.ModuleList()
+
+        for i in range(depth):
+            self.encode_layers.append(ITwoStageAttentionLayer(configs, seg_num, factor, d_model, n_heads, d_ff, dropout))
+            # self.encode_layers.append(TSA(configs, seg_num, factor, d_model, n_heads, d_ff, dropout))
+
+    def forward(self, x_dim,attn_mask=None, tau=None, delta=None):
+
+        for layer in self.encode_layers:
+            x_dim = layer(x_dim, attn_mask)
+        return x_dim
+
 
 class Model(nn.Module):
 
@@ -92,7 +175,7 @@ class Flatten_Head(nn.Module):
         return self.head(x)
 
 
-
+### lagpatch，但是效果和想法都不好
 # import torch
 # import torch.nn as nn
 # from einops import rearrange
