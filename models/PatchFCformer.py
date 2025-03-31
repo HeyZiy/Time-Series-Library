@@ -83,8 +83,8 @@ class Model(nn.Module):
         dec_out = self.projection(enc_out).permute(0, 2, 1)
 
 
-        dec_out = self.fc(dec_out) + dec_out[:,:,:n_vars//2]
-        return dec_out
+        # dec_out = self.fc(dec_out) + dec_out[:,:,:n_vars//2]
+        return dec_out[:,:,:n_vars//2]
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec, mask=None):
         dec_out = self.forecast(x_enc, x_mark_enc, x_dec, x_mark_dec)

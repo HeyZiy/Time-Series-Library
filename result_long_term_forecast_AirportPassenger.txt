@@ -25,7 +25,7 @@ mse:44626.62890625, mae:155.53341674804688, mape:0.17839352786540985, dtw:Not ca
 BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:41653.89453125, mae:149.1068878173828, mape:0.17981255054473877, dtw:Not calculated
 
-#### 加入CNN，但是没起作用，可能需要思考一下
+#### 加入CNN
 BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:42507.60546875, mae:152.17152404785156, mape:0.17740218341350555, dtw:Not calculated
+mse:41196.9765625, mae:147.62831115722656, mape:0.16816237568855286, dtw:Not calculated
 
