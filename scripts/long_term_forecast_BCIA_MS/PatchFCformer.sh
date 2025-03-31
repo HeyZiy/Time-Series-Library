@@ -1,5 +1,5 @@
 model_name=PatchFCformer
-dataset=AirportPassenger
+dataset=BCIA
 pred_lens=(6)
 for pred_len in "${pred_lens[@]}"
 do
@@ -13,7 +13,7 @@ do
     --features MS \
     --seq_len 48 \
     --pred_len 6 \
-    --enc_in 4 \
+    --enc_in 9 \
     --e_layers 2 \
     --factor 3 \
     --des 'Exp' \
