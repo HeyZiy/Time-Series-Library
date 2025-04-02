@@ -194,9 +194,9 @@ class Model(nn.Module):
             t = rearrange(ex_enc, 'b d n -> b n d')
             channel_mask = GrangerCausalityTest(s.detach().cpu().numpy(),t.detach().cpu().numpy())
             channel_mask = torch.from_numpy(channel_mask).float().to(x.device)
-            print(channel_mask.shape)
             channel_mask = channel_mask.unsqueeze(1)
-            channel_mask = repeat(channel_mask, 'b 1 n d -> b 1 (repeat n) d',repeat=2)
+            channel_mask = repeat(channel_mask, 'b 1 n d -> b (1 seg_num) (repeat n) d',repeat=2,seg_num=self.seg_num)
+            channel_mask = rearrange(channel_mask, 'b seg_num repeat_n d -> (b seg_num) 1 repeat_n d')
         ex_enc = x[:,:,:self.ex_dim]
         x_enc = x[:,:,self.ex_dim:]
         # embedding
