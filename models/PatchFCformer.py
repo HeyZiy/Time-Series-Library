@@ -123,10 +123,9 @@ class TwoStageAttentionLayer(nn.Module):
         dim_enc = self.norm3(dim_enc)
         dim_enc = dim_enc + self.dropout(self.MLP2(dim_enc))
         dim_enc = self.norm4(dim_enc)
-        dim_enc = torch.cat((ex_router, dim_enc), dim=1)
         final_out = rearrange(dim_enc, '(b seg_num) ts_d d_model -> b ts_d seg_num d_model', b=batch)
-
-        return final_out
+        ex_out = rearrange(ex_in, '(b ts_d) seg_num d_model -> b ts_d seg_num d_model', b=batch)
+        return final_out, ex_out
 
 class scale_block(nn.Module):
     def __init__(self, configs, d_model, n_heads, d_ff, depth, dropout,
@@ -139,8 +138,9 @@ class scale_block(nn.Module):
 
     def forward(self, x, ex, attn_mask=None, tau=None, delta=None):
         for layer in self.encode_layers:
-            x = layer(x, ex, attn_mask)
-        return x
+            x, ex = layer(x, ex, attn_mask)
+        final_x = torch.cat((x, ex), dim=1)
+        return final_x
 
 class Model(nn.Module):
     """
