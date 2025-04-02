@@ -44,7 +44,7 @@ class TwoStageAttentionLayer(nn.Module):
         # Cross ex Stage: Directly apply MSA to each dimension
         batch = x.shape[0]
         ex_in = rearrange(ex, 'b ts_d seg_num d_model -> (b ts_d) seg_num d_model')
-        ex_enc, attn = self.time_attention(ex_in, ex_in, ex_in, attn_mask=None, tau=None, delta=None)
+        ex_enc, attn = self.ex_attention(ex_in, ex_in, ex_in, attn_mask=None, tau=None, delta=None)
         ex_in = ex_in + self.dropout(ex_enc)
         ex_in = self.norm_ex1(ex_in)
         ex_in = ex_in + self.dropout(self.MLP_ex(ex_in))
@@ -68,10 +68,9 @@ class TwoStageAttentionLayer(nn.Module):
         dim_enc = self.norm3(dim_enc)
         dim_enc = dim_enc + self.dropout(self.MLP2(dim_enc))
         dim_enc = self.norm4(dim_enc)
-        dim_enc = torch.cat((ex_router, dim_enc), dim=1)
         final_out = rearrange(dim_enc, '(b seg_num) ts_d d_model -> b ts_d seg_num d_model', b=batch)
-
-        return final_out
+        ex_out = rearrange(ex_in, '(b ts_d) seg_num d_model -> b ts_d seg_num d_model', b=batch)
+        return final_out, ex_out
 
 class scale_block(nn.Module):
     def __init__(self, configs, d_model, n_heads, d_ff, depth, dropout,
@@ -84,8 +83,9 @@ class scale_block(nn.Module):
 
     def forward(self, x, ex, attn_mask=None, tau=None, delta=None):
         for layer in self.encode_layers:
-            x = layer(x, ex)
-        return x
+            x, ex = layer(x, ex, attn_mask)
+        final_x = torch.cat((ex, x), dim=1)
+        return final_x
 
 class Model(nn.Module):
     """
@@ -101,6 +101,7 @@ class Model(nn.Module):
         self.win_size = 2
         # 区分外生变量维度和客流维度(前面是外生变量维度)
         self.ex_dim = 5
+        self.mask = 'granger'
         self.x_dim = configs.enc_in - self.ex_dim
         assert self.x_dim > 0
 
@@ -120,7 +121,7 @@ class Model(nn.Module):
 
         # Encoder
         self.encoder = scale_block(configs, configs.d_model, configs.n_heads, configs.d_ff, configs.e_layers, configs.dropout,
-                                   self.seg_num , configs.factor)
+                                   self.seg_num , self.ex_dim)
         # Decoder
         self.flatten = nn.Flatten(start_dim=-2)
         self.linear = nn.Linear(self.seg_num * self.d_model, self.d_model)
