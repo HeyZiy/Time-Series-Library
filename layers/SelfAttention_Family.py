@@ -61,10 +61,14 @@ class FullAttention(nn.Module):
         scores = torch.einsum("blhe,bshe->bhls", queries, keys)
 
         if self.mask_flag:
+            if attn_mask is not None: ### 自增
+                large_negative = -np.inf
+                attention_mask = torch.where(attn_mask == 0, large_negative, 0)
+                scores = scores * attn_mask + attention_mask
+
             if attn_mask is None:
                 attn_mask = TriangularCausalMask(B, L, device=queries.device)
-
-            scores.masked_fill_(attn_mask.mask, -np.inf)
+                scores.masked_fill_(attn_mask.mask, -np.inf) ### 改动，缩进了一行（因为上面的scores不需要重复计算）
 
         A = self.dropout(torch.softmax(scale * scores, dim=-1))
         V = torch.einsum("bhls,bshd->blhd", A, values)

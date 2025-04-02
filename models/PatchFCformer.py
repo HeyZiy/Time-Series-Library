@@ -3,9 +3,64 @@ from math import ceil
 import torch
 import torch.nn as nn
 from einops import rearrange,repeat
+import numpy as np
+from scipy.stats import f
 
 from layers.Embed import PatchEmbedding
 from layers.SelfAttention_Family import AttentionLayer, FullAttention
+
+def create_lagged_matrix(arr, max_lag):
+    bs, seq_len = arr.shape
+    lagged = []
+    for l in range(1, max_lag + 1):
+        lagged.append(arr[:, max_lag-l:-l])
+    return np.stack(lagged, axis=-1)
+
+def GrangerCausalityTest(source,target, lag=4, significance_level=0.2, epo=0.0001):
+    """
+    输入:
+        x_enc: 三维数组 (batch_size, n_vars, seq_len)
+        lag: 滞后阶数
+        significance_level: 显著性水平
+    输出:
+        granger_results: 二维数组 (batch_size, n_vars - 1)，表示每个批次中其他特征是否是目标特征的格兰杰因
+    """
+    bs, N_s, L = source.shape  # batch_size, n_vars, seq_len
+    N_t = target.shape[1]
+    all_result = np.ones((bs, N_s, N_t))
+    for i in range(N_s):
+        y = source[:,i,:]
+        Y_lagged = create_lagged_matrix(y, lag)  # (bs, L-lag, lag)
+        for j in range(N_t):
+            if i == j:
+                continue  # 跳过自身因果
+            x = target[:,j,:]
+            # 获取滞后数据
+            X_lagged = create_lagged_matrix(x, lag)  # (bs, L-lag, lag)
+            Y_now = y[:, lag:]  # (bs, L - lag)
+
+            X_with_all = np.concatenate([X_lagged, Y_lagged], axis=-1) # (bs, L-lag, 2*lag)
+
+            granger_results = np.zeros(bs)
+            for b in range(bs):
+                # 最小二乘回归
+                beta_with_all, _, _, _ = np.linalg.lstsq(X_with_all[b], Y_now[b], rcond=None)
+                beta_without_all, _, _, _ = np.linalg.lstsq(Y_lagged[b], Y_now[b], rcond=None)
+                y_pred_with_all = X_with_all[b] @ beta_with_all
+                y_pred_without_all = Y_lagged[b] @ beta_without_all
+                RSS_with_all = np.sum((Y_now[b] - y_pred_with_all) ** 2)
+                RSS_without_all = np.sum((Y_now[b] - y_pred_without_all) ** 2)
+                # F统计量和p值
+                df1 = lag
+                df2 = len(Y_now[b]) - 2 * lag - 1
+                f_statistic = ((RSS_without_all - RSS_with_all) / df1) / (RSS_with_all / df2)
+                p_value = 1 - f.cdf(f_statistic, df1, df2)
+                granger_results[b] = (p_value < significance_level)
+                # print(i,j,p_value < significance_level)
+            all_result[:, i,j] = granger_results
+
+    return all_result
+
 
 class TwoStageAttentionLayer(nn.Module):
     def __init__(self, configs,
@@ -18,7 +73,7 @@ class TwoStageAttentionLayer(nn.Module):
                                                            output_attention=False), d_model, n_heads)
         self.dim_sender = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
                                                        output_attention=False), d_model, n_heads)
-        self.dim_receiver = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
+        self.dim_receiver = AttentionLayer(FullAttention(True, configs.factor, attention_dropout=configs.dropout,
                                                          output_attention=False), d_model, n_heads)
         self.router = nn.Parameter(torch.randn(seg_num, factor, d_model))
 
@@ -44,7 +99,7 @@ class TwoStageAttentionLayer(nn.Module):
         # Cross ex Stage: Directly apply MSA to each dimension
         batch = x.shape[0]
         ex_in = rearrange(ex, 'b ts_d seg_num d_model -> (b ts_d) seg_num d_model')
-        ex_enc, attn = self.time_attention(ex_in, ex_in, ex_in, attn_mask=None, tau=None, delta=None)
+        ex_enc, attn = self.ex_attention(ex_in, ex_in, ex_in, attn_mask=None, tau=None, delta=None)
         ex_in = ex_in + self.dropout(ex_enc)
         ex_in = self.norm_ex1(ex_in)
         ex_in = ex_in + self.dropout(self.MLP_ex(ex_in))
@@ -60,9 +115,10 @@ class TwoStageAttentionLayer(nn.Module):
         # Cross Dimension Stage: use a small set of learnable vectors to aggregate and distribute messages to build the D-to-D connection
         dim_send = rearrange(dim_in, '(b ts_d) seg_num d_model -> (b seg_num) ts_d d_model', b=batch)
         ex_router = rearrange(ex_in, '(b ts_d) seg_num d_model -> (b seg_num) ts_d d_model', b=batch)
-        # batch_router = repeat(self.router, 'seg_num factor d_model -> (repeat seg_num) factor d_model', repeat=batch)
-        dim_buffer, attn = self.dim_sender(ex_router, dim_send, dim_send, attn_mask=None, tau=None, delta=None)
-        dim_receive, attn = self.dim_receiver(dim_send, dim_buffer, dim_buffer, attn_mask=None, tau=None, delta=None)
+        batch_router = repeat(self.router, 'seg_num factor d_model -> (repeat seg_num) factor d_model', repeat=batch)
+        attn_mask = repeat(attn_mask,)
+        dim_buffer, attn = self.dim_sender(ex_router+batch_router, dim_send, dim_send, attn_mask=None, tau=None, delta=None)
+        dim_receive, attn = self.dim_receiver(dim_send, dim_buffer, dim_buffer, attn_mask, tau=None, delta=None)
 
         dim_enc = dim_send + self.dropout(dim_receive)
         dim_enc = self.norm3(dim_enc)
@@ -84,7 +140,7 @@ class scale_block(nn.Module):
 
     def forward(self, x, ex, attn_mask=None, tau=None, delta=None):
         for layer in self.encode_layers:
-            x = layer(x, ex)
+            x = layer(x, ex, attn_mask)
         return x
 
 class Model(nn.Module):
@@ -101,6 +157,7 @@ class Model(nn.Module):
         self.win_size = 2
         # 区分外生变量维度和客流维度(前面是外生变量维度)
         self.ex_dim = 5
+        self.mask = 'granger'
         self.x_dim = configs.enc_in - self.ex_dim
         assert self.x_dim > 0
 
@@ -120,7 +177,7 @@ class Model(nn.Module):
 
         # Encoder
         self.encoder = scale_block(configs, configs.d_model, configs.n_heads, configs.d_ff, configs.e_layers, configs.dropout,
-                                   self.seg_num , configs.factor)
+                                   self.seg_num , self.ex_dim)
         # Decoder
         self.flatten = nn.Flatten(start_dim=-2)
         self.linear = nn.Linear(self.seg_num * self.d_model, self.d_model)
@@ -129,7 +186,18 @@ class Model(nn.Module):
         self.projection = nn.Linear(configs.d_model, configs.seq_len, bias=True)
 
     def forecast(self, x, x_mark_enc, x_dec, x_mark_dec):
+        channel_mask = None
         batch, L, N = x.shape
+        ex_enc = x[:,:,:self.ex_dim]
+        x_enc = x[:,:,self.ex_dim:]
+        if self.mask == 'granger':
+            s = rearrange(x_enc, 'b d n -> b n d')
+            t = rearrange(ex_enc, 'b d n -> b n d')
+            channel_mask = GrangerCausalityTest(s.detach().cpu().numpy(),t.detach().cpu().numpy())
+            channel_mask = torch.from_numpy(channel_mask).float().to(x.device)
+            print(channel_mask.shape)
+            channel_mask = channel_mask.unsqueeze(1)
+            channel_mask = repeat(channel_mask, 'b 1 n d -> b 1 (repeat n) d',repeat=2)
         ex_enc = x[:,:,:self.ex_dim]
         x_enc = x[:,:,self.ex_dim:]
         # embedding
@@ -143,7 +211,7 @@ class Model(nn.Module):
         x += self.enc_pos_embedding
         x = self.pre_norm(x)
         # encoder x:b d seg_num d_model
-        enc_out = self.encoder(x[:,self.ex_dim:],x[:,:self.ex_dim])
+        enc_out = self.encoder(x[:,self.ex_dim:],x[:,:self.ex_dim], channel_mask)
 
         enc_out = self.flatten(enc_out)
         enc_out = self.linear(enc_out)

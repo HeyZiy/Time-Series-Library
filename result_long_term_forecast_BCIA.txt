@@ -92,9 +92,9 @@ mse:43842.4375, mae:153.01492309570312, mape:0.168878436088562, dtw:Not calculat
 crossformer的优势与路由数量无关
 ================已更新mse:42730.33203125, mae:149.60252380371094, mape:0.16202110052108765, dtw:Not calculated
 
-BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:43543.48828125, mae:151.7769775390625, mape:0.16826841235160828, dtw:Not calculated
+BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+mse:46079.44140625, mae:155.82574462890625, mape:0.17490287125110626, dtw:Not calculated
 
 BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:46427.3046875, mae:156.9453887939453, mape:0.16953404247760773, dtw:Not calculated
+mse:46979.5546875, mae:158.6481475830078, mape:0.18500742316246033, dtw:Not calculated
 

@@ -134,10 +134,13 @@ class Model(nn.Module):
         changed_input = rearrange(changed_input, 'b ts_d seg_num patch_len -> (b seg_num) ts_d patch_len')
         channel_mask = None
         if self.mask == 'granger':
+            changed_input = x_enc
+            changed_input = rearrange(changed_input, 'b d n -> b n d')
+            changed_input = changed_input.unfold(dimension=-1, size=self.patch_len, step=self.stride)
+            changed_input = rearrange(changed_input, 'b ts_d seg_num patch_len -> (b seg_num) ts_d patch_len')
             channel_mask = Granger_causality(changed_input.detach().cpu().numpy())
             channel_mask = torch.from_numpy(channel_mask).float().to(x_enc.device)
             channel_mask = channel_mask.unsqueeze(1)
-
         if self.mask == 'attention':
             channel_mask = Mahalanobis_mask(changed_input)
 
