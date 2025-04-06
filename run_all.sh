@@ -7,5 +7,5 @@
 #./scripts/long_term_forecast_BCIA_MS/VCformer.sh
 #./scripts/long_term_forecast_BCIA_MS/Crossformer.sh
 
-#./scripts/long_term_forecast_BCIA_MS/iCross.sh
-./scripts/long_term_forecast_BCIA_MS/PatchFCformer.sh
+./scripts/long_term_forecast_BCIA_MS/iCross.sh
+#./scripts/long_term_forecast_BCIA_MS/PatchFCformer.sh

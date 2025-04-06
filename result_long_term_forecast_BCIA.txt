@@ -85,8 +85,8 @@ mse:46692.3671875, mae:156.832275390625, mape:0.17921073734760284, dtw:Not calcu
 BCIA_48_6_TimeXer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:49290.75390625, mae:160.3089599609375, mape:0.21711543202400208, dtw:Not calculated
 
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:43842.4375, mae:153.01492309570312, mape:0.168878436088562, dtw:Not calculated
+================已更新BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+================已更新mse:43842.4375, mae:153.01492309570312, mape:0.168878436088562, dtw:Not calculated
 
 ================已更新BCIA_48_6_Crossformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc9_ebtimeF_dtTrue_Exp_0
 crossformer的优势与路由数量无关
@@ -94,4 +94,8 @@ crossformer的优势与路由数量无关
 
 BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
 mse:42557.94140625, mae:149.24087524414062, mape:0.17176854610443115, dtw:Not calculated
+
+# 和参数设置无关
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:43947.640625, mae:152.31153869628906, mape:0.1648826003074646, dtw:Not calculated
 
