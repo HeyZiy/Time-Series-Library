@@ -150,7 +150,9 @@ if __name__ == '__main__':
     parser.add_argument('--hidden_layers', type=int, default=1,
                         help='hidden layers of Koopman Temporal Detector')
     ### 所提出的方法
-    parser.add_argument('--mask', type=str, default='entropy',)
+    parser.add_argument('--mask', type=str, default='entropy')
+    ##########new
+    parser.add_argument('--Patch_num', type=int, default=3, help='patch的数量')
     args = parser.parse_args()
     if torch.cuda.is_available() and args.use_gpu:
         args.device = torch.device('cuda:{}'.format(args.gpu))

@@ -279,16 +279,17 @@ class ExpLongTermForecast(Exp_Basic):
         else:
             dtw = 'Not calculated'
 
-        mae, mse, rmse, mape, mspe = metric(preds, trues)
-        print('mse:{}, mae:{}, dtw:{}'.format(mse, mae, dtw))
+        metrics = metric(preds, trues) ###改动, 改变输出方式
+        print('mse:{}, mae:{}, dtw:{}'.format(metrics[1], metrics[0], dtw))
+        print('R2:{}'.format(metrics[6]))
         f = open(f"result_long_term_forecast_{self.args.data_path[:-4]}.txt", 'a') ###改动 增加数据集名称
         f.write(setting + "  \n")
-        f.write(f'mse:{mse}, mae:{mae}, mape:{mape}, dtw:{dtw}') ###改动 增加mape
+        f.write(f'mse:{metrics[1]}, mae:{metrics[1]}, mape:{metrics[1]}, dtw:{dtw}') ###改动 增加mape
         f.write('\n')
         f.write('\n')
         f.close()
 
-        np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+        np.save(folder_path + 'metrics.npy', np.array(metrics))
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)
 
