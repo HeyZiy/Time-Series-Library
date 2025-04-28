@@ -11,7 +11,7 @@ do
     --model_id BCIA_48_"$pred_len" \
     --model $model_name \
     --data custom \
-    --features MS \
+    --features MN \
     --seq_len 48 \
     --pred_len "$pred_len" \
     --e_layers 2 \
@@ -23,6 +23,6 @@ do
     --d_model 128 \
     --d_ff 256 \
     --batch_size 128 \
-    --learning_rate 0.0001 \
+    --learning_rate 0.00005 \
     --itr 1
 done

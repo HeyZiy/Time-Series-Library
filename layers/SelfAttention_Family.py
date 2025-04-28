@@ -532,7 +532,7 @@ class CausalGuidedAttention(nn.Module):
         self.lamda = nn.Parameter(torch.ones(1))
         # 添加可视化计数器
         self.vis_count = 56
-        self.vis_interval = 84 * 50 # 每100个batch可视化一次
+        self.vis_interval = 84 * 10 # 每100个batch可视化一次
 
     def visualize_attention(self, raw_scores, bias, final_attention, batch_idx=0, head_idx=None,
                             save_path=None, show_average=True):
