@@ -255,7 +255,7 @@ class DatasetCustom(Dataset):
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
 
-        if self.features == 'M' or self.features == 'MS':
+        if self.features == 'M' or self.features == 'MS'  or self.features == 'MN': #有改动
             cols_data = df_raw.columns[1:]
             df_data = df_raw[cols_data]
         elif self.features == 'S':
@@ -302,7 +302,7 @@ class DatasetCustom(Dataset):
             seq_key = 0
         else:
             seq_key = 1
-
+        seq_key = 1 # 目前的数据审查是无效的
         seq_x = self.data_x[s_begin:s_end]
         seq_y = self.data_y[r_begin:r_end]
         seq_x_mark = self.data_stamp[s_begin:s_end]

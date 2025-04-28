@@ -61,14 +61,9 @@ class FullAttention(nn.Module):
         scores = torch.einsum("blhe,bshe->bhls", queries, keys)
 
         if self.mask_flag:
-            if attn_mask is not None: ### 自增
-                large_negative = -np.inf
-                attention_mask = torch.where(attn_mask == 0, large_negative, 0)
-                scores = scores * attn_mask + attention_mask
-
             if attn_mask is None:
                 attn_mask = TriangularCausalMask(B, L, device=queries.device)
-                scores.masked_fill_(attn_mask.mask, -np.inf) ### 改动，缩进了一行（因为上面的scores不需要重复计算）
+            scores.masked_fill_(attn_mask.mask, -np.inf)
 
         A = self.dropout(torch.softmax(scale * scores, dim=-1))
         V = torch.einsum("bhls,bshd->blhd", A, values)
@@ -525,3 +520,100 @@ class VarCorAttentionLayer(nn.Module):
         out = out.view(B, D, -1)
 
         return self.out_projection(out), attn
+
+
+class CausalGuidedAttention(nn.Module):
+    def __init__(self, guide_flag=True, factor=5, scale=None, attention_dropout=0.1, output_attention=False):
+        super(CausalGuidedAttention, self).__init__()
+        self.scale = scale
+        self.guide_flag = guide_flag
+        self.output_attention = output_attention
+        self.dropout = nn.Dropout(attention_dropout)
+        self.lamda = nn.Parameter(torch.ones(1))
+        # 添加可视化计数器
+        self.vis_count = 56
+        self.vis_interval = 84 * 50 # 每100个batch可视化一次
+
+    def visualize_attention(self, raw_scores, bias, final_attention, batch_idx=0, head_idx=None,
+                            save_path=None, show_average=True):
+        """增强的注意力可视化函数
+
+        Args:
+            raw_scores: 原始注意力分数 [B, H, L, S]
+            bias: 注意力偏置
+            final_attention: 最终注意力权重
+            batch_idx: 要可视化的batch索引
+            head_idx: 要可视化的注意力头索引，如果为None则显示平均值
+            save_path: 保存图像的路径，如果为None则直接显示
+            show_average: 是否显示所有头的平均注意力
+        """
+        import matplotlib.pyplot as plt
+        import seaborn as sns
+        fig, axes = plt.subplots(3, 1, figsize=(18, 12))
+
+        if head_idx is None or show_average:
+            # 计算所有头的平均值
+            raw_mean = raw_scores[batch_idx].mean(dim=0).cpu().detach().numpy()
+            bias_mean = bias[batch_idx].mean(dim=0).cpu().detach().numpy()
+            attn_mean = final_attention[batch_idx].mean(dim=0).cpu().detach().numpy()
+
+            titles = ['Average Raw Scores', 'Average Attention Bias', 'Average Final Attention']
+            data = [raw_mean, bias_mean, attn_mean]
+        else:
+            # 显示特定头的注意力
+            raw_head = raw_scores[batch_idx, head_idx].cpu().detach().numpy()
+            bias_head = bias[batch_idx, head_idx].cpu().detach().numpy()
+            attn_head = final_attention[batch_idx, head_idx].cpu().detach().numpy()
+
+            titles = [f'Head {head_idx} Raw Scores',
+                      f'Head {head_idx} Attention Bias',
+                      f'Head {head_idx} Final Attention']
+            data = [raw_head, bias_head, attn_head]
+
+        # 绘制热力图
+        for ax, d, title in zip(axes, data, titles):
+            sns.heatmap(d, ax=ax, cmap='viridis')
+            ax.set_title(title)
+
+        plt.tight_layout()
+
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        else:
+            plt.show()
+        plt.close()
+
+    def forward(self, queries, keys, values, guide_bias, tau=None, delta=None):
+        B, L, H, E = queries.shape
+        _, S, _, D = values.shape
+        scale = self.scale or 1. / sqrt(E)
+
+        # 计算原始注意力分数
+        scores = torch.einsum("blhe,bshe->bhls", queries, keys)
+        raw_scores = scores.clone()  # 保存原始分数用于可视化
+
+        attention_bias = 0
+        if self.guide_flag and guide_bias is not None:
+            attention_bias = self.lamda * guide_bias
+
+        # 计算最终注意力权重
+        A = self.dropout(torch.softmax(scale * scores + attention_bias, dim=-1))
+        V = torch.einsum("bhls,bshd->blhd", A, values)
+
+        # 可视化注意力矩阵（默认显示第一个batch和第一个头的注意力）
+        import os
+        import time
+        if self.training is False:
+            self.vis_count += 1
+            # 每隔vis_interval个batch进行一次可视化
+            if self.vis_count % self.vis_interval == 0:
+                print("saving visualization")
+                os.makedirs('attention', exist_ok=True)
+                self.visualize_attention(raw_scores, guide_bias, A,
+                                         show_average=True,
+                                         save_path=f'attention/attention_batch_{self.vis_count}_{time.time()}.png')
+
+        if self.output_attention:
+            return V.contiguous(), A
+        else:
+            return V.contiguous(), None
