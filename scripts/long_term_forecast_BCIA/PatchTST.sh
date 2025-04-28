@@ -1,7 +1,7 @@
 model_name=PatchTST
 dataset=AirportPassenger
-pred_lens=(6 12 24 48)
-#pred_lens=(6)
+#pred_lens=(6 12 24 48)
+pred_lens=(12)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
@@ -19,8 +19,8 @@ do
     --d_layers 1 \
     --d_model 512 \
     --d_ff 512 \
-    --patch_len 12\
-    --stride 4\
+    --patch_len 12 \
+    --stride 4 \
     --des 'Exp' \
     --batch_size 128 \
     --itr 1

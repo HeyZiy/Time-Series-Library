@@ -92,10 +92,13 @@ mse:49290.75390625, mae:160.3089599609375, mape:0.21711543202400208, dtw:Not cal
 crossformer的优势与路由数量无关
 ================已更新mse:42730.33203125, mae:149.60252380371094, mape:0.16202110052108765, dtw:Not calculated
 
-BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0  
-mse:42557.94140625, mae:149.24087524414062, mape:0.17176854610443115, dtw:Not calculated
+BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+mse:46079.44140625, mae:155.82574462890625, mape:0.17490287125110626, dtw:Not calculated
 
 # 和参数设置无关
-BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+BCIA_48_6_iCross_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0
 mse:43947.640625, mae:152.31153869628906, mape:0.1648826003074646, dtw:Not calculated
+
+BCIA_48_6_PatchFCformer_custom_ftMS_sl48_ll48_pl6_dm128_nh8_el2_dl1_df512_expand2_dc4_fc3_ebtimeF_dtTrue_Exp_0
+mse:46979.5546875, mae:158.6481475830078, mape:0.18500742316246033, dtw:Not calculated
 
