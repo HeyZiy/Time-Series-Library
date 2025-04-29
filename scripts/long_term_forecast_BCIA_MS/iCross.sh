@@ -24,5 +24,5 @@ do
     --d_ff 256 \
     --batch_size 128 \
     --learning_rate 0.00005 \
-    --itr 1 --mask no
+    --itr 1 --mask no --aux_dim 4
 done
