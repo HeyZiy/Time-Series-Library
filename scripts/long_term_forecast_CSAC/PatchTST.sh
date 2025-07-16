@@ -8,7 +8,7 @@ do
     --is_training 1 \
     --root_path ./dataset/CSAC/ \
     --data_path $dataset.csv \
-    --model_id BCIA_48_"$pred_len" \
+    --model_id depart_48_"$pred_len" \
     --model $model_name \
     --data custom \
     --features M \
@@ -22,6 +22,6 @@ do
     --patch_len 12\
     --stride 4\
     --des 'Exp' \
-    --batch_size 128 \
+    --batch_size 64 \
     --itr 1
 done
