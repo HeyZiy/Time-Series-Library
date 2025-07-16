@@ -45,14 +45,13 @@ class ExpLongTermForecast(Exp_Basic):
         total_loss = []
         self.model.eval()
         with torch.no_grad():
-            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark,batch_key) in enumerate(vali_loader):
-                batch_index = np.where(batch_key == 1)[0] ###改动：判断有效数据还是无效数据
+            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(vali_loader):
 
-                batch_x = batch_x[batch_index].float().to(self.device)
-                batch_y = batch_y[batch_index].float()
+                batch_x = batch_x.float().to(self.device)
+                batch_y = batch_y.float()
 
-                batch_x_mark = batch_x_mark[batch_index].float().to(self.device)
-                batch_y_mark = batch_y_mark[batch_index].float().to(self.device)
+                batch_x_mark = batch_x_mark.float().to(self.device)
+                batch_y_mark = batch_y_mark.float().to(self.device)
 
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
@@ -117,14 +116,13 @@ class ExpLongTermForecast(Exp_Basic):
 
             self.model.train()
             epoch_time = time.time()
-            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark, batch_key) in enumerate(train_loader):
+            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(train_loader):
                 iter_count += 1
                 model_optim.zero_grad()
-                batch_index = np.where(batch_key == 1)[0] ###改动：判断有效数据还是无效数据
-                batch_x = batch_x[batch_index].float().to(self.device)
-                batch_y = batch_y[batch_index].float().to(self.device)
-                batch_x_mark = batch_x_mark[batch_index].float().to(self.device)
-                batch_y_mark = batch_y_mark[batch_index].float().to(self.device)
+                batch_x = batch_x.float().to(self.device)
+                batch_y = batch_y.float().to(self.device)
+                batch_x_mark = batch_x_mark.float().to(self.device)
+                batch_y_mark = batch_y_mark.float().to(self.device)
 
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
@@ -223,12 +221,11 @@ class ExpLongTermForecast(Exp_Basic):
 
         self.model.eval()
         with torch.no_grad():
-            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark, batch_key) in enumerate(test_loader):
-                batch_index = np.where(batch_key == 1)[0] ###改动：判断有效数据还是无效数据
-                batch_x = batch_x[batch_index].float().to(self.device)
-                batch_y = batch_y[batch_index].float().to(self.device)
-                batch_x_mark = batch_x_mark[batch_index].float().to(self.device)
-                batch_y_mark = batch_y_mark[batch_index].float().to(self.device)
+            for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(test_loader):
+                batch_x = batch_x.float().to(self.device)
+                batch_y = batch_y.float().to(self.device)
+                batch_x_mark = batch_x_mark.float().to(self.device)
+                batch_y_mark = batch_y_mark.float().to(self.device)
 
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()

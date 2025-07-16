@@ -243,10 +243,11 @@ class DatasetCustom(Dataset):
         '''
         df_raw.columns: ['date', ...(other features), target feature]
         '''
-        cols = list(df_raw.columns)
-        cols.remove(self.target)
-        cols.remove('date')
-        df_raw = df_raw[['date'] + cols + [self.target]]
+        # 改动，把这个操作改成自己手动完成
+        # cols = list(df_raw.columns)
+        # cols.remove(self.target)
+        # cols.remove('date')
+        # df_raw = df_raw[['date'] + cols + [self.target]]
         num_train = int(len(df_raw) * 0.7)
         num_test = int(len(df_raw) * 0.2)
         num_vali = len(df_raw) - num_train - num_test
@@ -254,11 +255,11 @@ class DatasetCustom(Dataset):
         border2s = [num_train, num_train + num_vali, len(df_raw)]
         border1 = border1s[self.set_type]
         border2 = border2s[self.set_type]
-
+        assert self.features in ['S', 'M', 'MS', 'MN']
         if self.features == 'M' or self.features == 'MS'  or self.features == 'MN': #有改动
             cols_data = df_raw.columns[1:]
             df_data = df_raw[cols_data]
-        elif self.features == 'S':
+        else:
             df_data = df_raw[[self.target]]
 
         if self.scale:
@@ -287,7 +288,6 @@ class DatasetCustom(Dataset):
             self.data_x, self.data_y, augmentation_tags = run_augmentation_single(self.data_x, self.data_y, self.args)
 
         self.data_stamp = data_stamp
-        self.data_o = df_data.values[border1:border2] ###改动：判断有效数据还是无效数据
 
     def __getitem__(self, index):
         s_begin = index
@@ -295,20 +295,12 @@ class DatasetCustom(Dataset):
         r_begin = s_end - self.label_len
         r_end = r_begin + self.label_len + self.pred_len
 
-        '''改动：判断有效数据还是无效数据'''
-        seq_x_o = self.data_o[s_begin:s_end]
-        seq_y_o = self.data_o[r_begin:r_end]
-        if (seq_x_o < 0).any() or (seq_y_o < 0).any(): # 数据无效
-            seq_key = 0
-        else:
-            seq_key = 1
-        seq_key = 1 # 目前的数据审查是无效的
         seq_x = self.data_x[s_begin:s_end]
         seq_y = self.data_y[r_begin:r_end]
         seq_x_mark = self.data_stamp[s_begin:s_end]
         seq_y_mark = self.data_stamp[r_begin:r_end]
 
-        return seq_x, seq_y, seq_x_mark, seq_y_mark, seq_key  ###改动：判断有效数据还是无效数据
+        return seq_x, seq_y, seq_x_mark, seq_y_mark
 
     def __len__(self):
         return len(self.data_x) - self.seq_len - self.pred_len + 1
