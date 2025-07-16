@@ -1,6 +1,11 @@
 checkpoints/
 # 忽略整个文件夹
 
+# Python 字节码缓存文件
+__pycache__/
+*.py[cod]
+*$py.class
+
 dataset/illness
 dataset/electricity
 dataset/ETT-small
