@@ -323,3 +323,18 @@ class ExpLongTermForecast(Exp_Basic):
         np.save(folder_path + 'true.npy', trues)
 
         return
+
+    def _forward_model(self, batch_x, batch_x_mark, dec_inp, batch_y_mark):
+        """统一的模型前向传播方法"""
+        def _model_call():
+            if self.args.model == 'iCross':
+                return self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+            else:
+                outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                return outputs, 0, None  # balance_loss=0, variable_usage=None
+        
+        if self.args.use_amp:
+            with torch.cuda.amp.autocast():
+                return _model_call()
+        else:
+            return _model_call()
