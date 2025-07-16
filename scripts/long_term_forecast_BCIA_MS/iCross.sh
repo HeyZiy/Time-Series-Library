@@ -1,3 +1,4 @@
+# 按照龙的运行设置
 model_name=iCross
 #pred_lens=(6 12 24 48)
 pred_lens=(6)

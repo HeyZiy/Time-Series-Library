@@ -605,7 +605,7 @@ class CausalGuidedAttention(nn.Module):
         # 可视化注意力矩阵（默认显示第一个batch和第一个头的注意力）
         import os
         import time
-        if self.training is False:
+        if self.training is False and guide_bias is not None:
             self.vis_count += 1
             # 每隔vis_interval个batch进行一次可视化
             if self.vis_count % self.vis_interval == 0:
