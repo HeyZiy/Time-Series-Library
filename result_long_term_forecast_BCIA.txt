@@ -108,3 +108,11 @@ mse:50316.46484375, mae:163.6041717529297, mape:0.18067577481269836, dtw:Not cal
 BCIA_48_6_iCross_custom_ftMN_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:45585.03515625, mae:155.94273376464844, mape:0.1737077832221985, dtw:Not calculated
 
+BCIA_48_6_iCross_custom_ftMN_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:47748.3203125, mae:159.15631103515625, mape:0.16539698839187622, dtw:Not calculated
+BCIA_48_6_iCross_custom_ftMN_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:45700.4140625, mae:154.87586975097656, mape:0.16112692654132843, dtw:Not calculated
+
+BCIA_48_6_iCross_custom_ftMN_sl48_ll48_pl6_dm128_nh8_el2_dl1_df256_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:48662.28125, mae:155.0057373046875, mape:0.15556050837039948, dtw:Not calculated
+

@@ -339,7 +339,7 @@ class SoftMLPGrangerLayer(nn.Module):
         # 因果掩码生成（仅保留因->果连接）
         temperature = 1.0  # 可调节 sharpness
         channel_mask = torch.sigmoid((coffes - self.threshold) * temperature)
-        channel_mask = channel_mask.permute(0,2,1).unsqueeze(1)  # 添加时间维度
+        channel_mask = channel_mask.permute(0,2,1).unsqueeze(1).detach()  # 添加时间维度
         new_x = torch.matmul(x[:,:,self.source_indices], coffes)  # (b, L, num_targets)
         preds = self.cmlp(new_x)  # (b, seq_len-win_size, num_targets)
         loss = self.criterion(preds,x[:, self.win_size:, self.target_indices])

@@ -3,33 +3,11 @@ import torch.nn as nn
 from einops import rearrange
 
 from layers.Embed import PatchEmbedding
-from layers.SelfAttention_Family import AttentionLayer, FullAttention, CausalGuidedAttention
+from layers.SelfAttention_Family import AttentionLayer, FullAttention, MaskAttention
 from layers.masked_attention import get_mask_function
 
 import torch.nn.functional as F
 
-class HardConcreteMask(nn.Module):
-    def __init__(self, shape, init_mean=0.2, beta=2/3, gamma=-0.1, zeta=1.1):
-        super().__init__()
-        self.alpha = nn.Parameter(torch.ones(shape) * init_mean)
-        self.beta = beta
-        self.gamma = gamma
-        self.zeta = zeta
-
-    def forward(self, training=True):
-        if self.training and training:
-            u = torch.rand_like(self.alpha)
-            s = torch.sigmoid((torch.log(u) - torch.log(1 - u) + self.alpha) / self.beta)
-        else:
-            s = torch.sigmoid(self.alpha)
-        stretch = s * (self.zeta - self.gamma) + self.gamma
-        return torch.clamp(stretch, 0, 1)
-
-    def l0_loss(self):
-        threshold = -self.gamma / self.zeta  # > 0
-        logits = (self.alpha - torch.log(torch.tensor(threshold))) / self.beta
-        p = torch.sigmoid(logits)
-        return p.sum()
 
 
 class TwoStageAttentionLayer(nn.Module):
@@ -38,8 +16,8 @@ class TwoStageAttentionLayer(nn.Module):
         d_ff = d_ff or 4 * d_model
         self.x_attention = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
                                                         output_attention=False), d_model, n_heads)
-        self.cross_attention = AttentionLayer(CausalGuidedAttention(True, configs.factor, attention_dropout=configs.dropout,
-                                                                    output_attention=False), d_model, n_heads)
+        self.cross_attention = AttentionLayer(MaskAttention(True, configs.factor, attention_dropout=configs.dropout,
+                                                            output_attention=False), d_model, n_heads)
         self.dim_receiver = AttentionLayer(FullAttention(False, configs.factor, attention_dropout=configs.dropout,
                                                          output_attention=False), d_model, n_heads)
 
@@ -115,12 +93,11 @@ class Model(nn.Module):
         # Embedding
         if self.aux_dim != 0:
             self.weight = nn.Parameter(torch.randn(self.aux_dim, 1, self.x_dim, self.cov_len))
-            self.gate = HardConcreteMask(self.weight.shape)
         self.enc_pos_embedding = nn.Parameter(torch.randn(1, configs.enc_in + self.aux_dim,
                                                           self.seg_num, configs.d_model))
         # Embedding
         self.enc_embedding = PatchEmbedding(configs.d_model, configs.patch_len, configs.stride, 0
-                                            ,configs.dropout)
+                                                       ,configs.dropout)
         self.pre_norm = nn.LayerNorm(configs.d_model)
         # Encoder
         self.encoder = CrossBlock(configs, configs.d_model, configs.n_heads, configs.d_ff, configs.e_layers,
@@ -134,7 +111,13 @@ class Model(nn.Module):
 
         self.mask_function = get_mask_function(self.mask, configs, configs.enc_in + self.aux_dim,
                                                list(range(-(self.aux_dim+self.x_dim), 0)))
-        self.lambda_sparse = 0.001
+
+        if configs.aux_dim != 0:
+            self.aux_proj = nn.Linear(configs.d_model, configs.d_model)
+            self.aux_gate = nn.Sequential(
+                nn.Linear(self.d_model * 2, self.d_model),
+                nn.Sigmoid()
+            )
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec):
         batch, L, N = x_enc.shape
@@ -142,14 +125,12 @@ class Model(nn.Module):
             x = x_enc[:,:,self.ex_dim:]
             # embedding
             ax= rearrange(x, 'b seq n -> b 1 n seq')
-            cov_mask = self.gate(training=self.training)
-            sparse_weight = self.weight * cov_mask
+            sparse_weight = F.softmax(self.weight.view(self.aux_dim, -1), dim=1)
+            sparse_weight = sparse_weight.view(self.aux_dim, 1, self.x_dim, self.cov_len)
             ax = F.conv2d(ax, sparse_weight, padding=(0,self.cov_len//2))
-            sparsity_loss = self.lambda_sparse * self.gate.l0_loss()
             ax = rearrange(ax, 'b n 1 seq -> b seq n')
             x_enc = torch.cat((x_enc, ax), dim=-1)
         else:
-            sparsity_loss = 0
             cov_mask = torch.zeros(0)
         if self.mask != "no":
             granger_input = x_enc.unfold(1, self.patch_len, step=self.stride)
@@ -171,6 +152,18 @@ class Model(nn.Module):
         enc_out = self.linear(enc_out)
         enc_out = self.dropout(enc_out) # b ts_d d_model
 
+        if self.aux_dim != 0:
+            aux_out = enc_out[:, -self.aux_dim:, :]    # [B, aux_dim, d_model]
+            main_out = enc_out[:, -self.aux_dim -self.x_dim :-self.aux_dim, :]   # [B, main_dim, d_model]
+            # 假设 aux_dim == main_dim
+            aux_proj = self.aux_proj(aux_out)          # [B, main_dim, d_model]
+            # 拼接后直接过 self.aux_gate（它内部已包含 sigmoid）
+            gate = self.aux_gate(torch.cat([main_out, aux_proj], dim=-1))  # [B, main_dim, d_model]
+            x_out = main_out * (1 - gate) + aux_proj * gate
+            enc_out = torch.cat([enc_out[:, :self.ex_dim, :], x_out], dim=1)
+        else:
+            enc_out = enc_out
+
         dec_out = self.projection(enc_out).permute(0, 2, 1)[:, :, :N]
 
-        return dec_out , granger_loss+ sparsity_loss, (cov_mask.mean().item(), variable_usage)
+        return dec_out, granger_loss,  variable_usage

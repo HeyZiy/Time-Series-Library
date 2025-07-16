@@ -1,4 +1,3 @@
-# 按照龙的运行设置
 model_name=iCross
 #pred_lens=(6 12 24 48)
 pred_lens=(6)
@@ -23,6 +22,6 @@ do
     --d_model 128 \
     --d_ff 256 \
     --batch_size 128 \
-    --learning_rate 0.00005 \
-    --itr 1
+    --learning_rate 0.0001 \
+    --itr 1 --aux_dim 4 --mask mlp
 done
