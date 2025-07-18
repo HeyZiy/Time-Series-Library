@@ -7,3 +7,9 @@ mse:0.9977172017097473, mae:0.7556396722793579, mape:3914764.25, dtw:Not calcula
 depart_48_24_CycleNet_custom_ftM_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:0.8591355681419373, mae:0.5547202229499817, mape:17952326.0, dtw:Not calculated
 
+depart_48_24_Crossformer_custom_ftM_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:0.7952512502670288, mae:0.5168349146842957, mape:15636838.0, dtw:Not calculated
+
+depart_48_24_iTransformer_custom_ftM_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:0.8226242661476135, mae:0.5246872901916504, mape:15981963.0, dtw:Not calculated
+
