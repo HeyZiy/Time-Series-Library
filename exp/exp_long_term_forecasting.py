@@ -56,18 +56,7 @@ class ExpLongTermForecast(Exp_Basic):
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
                 dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
-                # encoder - decoder
-                if self.args.use_amp:
-                    with torch.cuda.amp.autocast():
-                        if self.args.model == 'iCross':
-                            outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                        else:
-                            outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                else:
-                    if self.args.model == 'iCross':
-                        outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                    else:
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                outputs, _ , _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
                 if self.args.features == 'MS':
                     f_dim = -1
                 elif self.args.features == 'MN':
@@ -128,35 +117,18 @@ class ExpLongTermForecast(Exp_Basic):
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
                 dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
 
-                # encoder - decoder
-                if self.args.use_amp:
-                    with torch.cuda.amp.autocast():
-                        if self.args.model == 'iCross':
-                            outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                        else:
-                            outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-
-                        f_dim = -1 if self.args.features == 'MS' else 0
-                        outputs = outputs[:, -self.args.pred_len:, f_dim:]
-                        batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                        loss = criterion(outputs, batch_y)
-                        train_loss.append(loss.item())
+                outputs, balance_loss , _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                ### 改动：变成统一的前向传播方法，增加MN的任务方式。
+                if self.args.features == 'MS':
+                    f_dim = -1
+                elif self.args.features == 'MN':
+                    f_dim = -self.args.f_dim
                 else:
-                    balance_loss = 0
-                    if self.args.model == 'iCross':
-                        outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                    else:
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                    if self.args.features == 'MS':
-                        f_dim = -1
-                    elif self.args.features == 'MN':
-                        f_dim = -self.args.f_dim
-                    else:
-                        f_dim = 0
-                    outputs = outputs[:, -self.args.pred_len:, f_dim:]
-                    batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                    loss = criterion(outputs, batch_y) + balance_loss
-                    train_loss.append(loss.item())
+                    f_dim = 0
+                outputs = outputs[:, -self.args.pred_len:, f_dim:]
+                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
+                loss = criterion(outputs, batch_y) + balance_loss
+                train_loss.append(loss.item())
 
                 if (i + 1) % 100 == 0:
                     print("\titers: {0}, epoch: {1} | loss: {2:.7f}".format(i + 1, epoch + 1, loss.item()))
@@ -230,18 +202,9 @@ class ExpLongTermForecast(Exp_Basic):
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
                 dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
-                # encoder - decoder
-                if self.args.use_amp:
-                    with torch.cuda.amp.autocast():
-                        if self.args.model == 'iCross':
-                            outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                        else:
-                            outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                else:
-                    if self.args.model == 'iCross':
-                        outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                    else:
-                        outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+
+                outputs, _, _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+
                 if self.args.features == 'MS':
                     f_dim = -1
                 elif self.args.features == 'MN':
@@ -249,7 +212,7 @@ class ExpLongTermForecast(Exp_Basic):
                 else:
                     f_dim = 0
                 outputs = outputs[:, -self.args.pred_len:, :]
-                batch_y = batch_y[:, -self.args.pred_len:, :].to(self.device)
+                batch_y = batch_y[:, -self.args.pred_len:, :] ### .to(self.device)
                 outputs = outputs.detach().cpu().numpy()
                 batch_y = batch_y.detach().cpu().numpy()
                 if test_data.scale and self.args.inverse:

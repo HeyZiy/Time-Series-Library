@@ -43,7 +43,9 @@ if __name__ == '__main__':
     parser.add_argument('--seasonal_patterns', type=str, default='Monthly', help='subset for M4')
     parser.add_argument('--inverse', action='store_true', help='inverse output data', default=True)
     ### 改动，默认反归一化
-
+    ### 修改，兼容时空图预测任务
+    parser.add_argument('--node_num', type=int, default=58, help='number of nodes in the graph, 0 for no graph')
+    parser.add_argument('--graph_path', type=str, default='./dataset/CSAIR/flow_graph.csv', help='path to the graph file for spatio-temporal forecasting')
     # inputation task
     parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
 
@@ -227,10 +229,10 @@ if __name__ == '__main__':
 
             print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
             exp.test(setting)
-            if args.gpu_type == 'mps':
-                torch.backends.mps.empty_cache()
-            elif args.gpu_type == 'cuda':
-                torch.cuda.empty_cache()
+            # if args.gpu_type == 'mps':
+            #     torch.backends.mps.empty_cache()
+            # elif args.gpu_type == 'cuda':
+            torch.cuda.empty_cache()
     else:
         exp = Exp(args)  # set experiments
         ii = 0
@@ -256,7 +258,7 @@ if __name__ == '__main__':
 
         print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
         exp.test(setting, test=1)
-        if args.gpu_type == 'mps':
-            torch.backends.mps.empty_cache()
-        elif args.gpu_type == 'cuda':
-            torch.cuda.empty_cache()
+        # if args.gpu_type == 'mps':
+        #     torch.backends.mps.empty_cache()
+        # elif args.gpu_type == 'cuda':
+        torch.cuda.empty_cache()
