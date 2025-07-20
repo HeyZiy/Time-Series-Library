@@ -12,5 +12,4 @@ dataset/ETT-small
 dataset/exchange_rate
 dataset/traffic
 dataset/weather
-.idea/misc.xml
-.idea/Time-Series-Library-main.iml
+.idea/
