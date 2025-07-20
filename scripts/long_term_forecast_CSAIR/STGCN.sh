@@ -19,7 +19,6 @@ do
         --label_len 0 \
         --enc_in 2 \
         --c_out 2 \
-        --use_amp \
         --pred_len "${PRED_LEN}" \
         --e_layers 2 \
         --d_layers 1 \

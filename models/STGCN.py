@@ -1,10 +1,9 @@
-import pandas as pd
-import torch.nn as nn
-import scipy.sparse as sp
-import torch
-from torch.nn import init
 import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
 import torch.nn.functional as F
+from torch.nn import init
 
 
 class GraphConv(nn.Module):
@@ -20,10 +19,14 @@ class GraphConv(nn.Module):
         init.xavier_normal_(self.w)  # 均匀分布初始化权重
         init.zeros_(self.bias)
 
-    def forward(self, x, in_feat):
-        support = torch.matmul(in_feat, self.w)
-        output = torch.matmul(x, support) + self.bias
-        return output.squeeze()
+    def forward(self, A, X):
+        # A: (N, N) or (B, N, N), X: (B, N, F)
+        support = torch.matmul(X, self.w)  # (B, N, out_dim)
+        if A.dim() == 2:
+            output = torch.matmul(A, support)  # (B, N, out_dim)
+        else:
+            output = torch.bmm(A, support)  # (B, N, out_dim)
+        return output + self.bias
 
 
 class TemporalConv(nn.Module):
@@ -86,12 +89,13 @@ class STConv(nn.Module):
             X: torch.FloatTensor,
             A: torch.FloatTensor,
     ) -> torch.FloatTensor:
-        T_0 = self._temporal_conv1(X)
-        T = torch.zeros_like(T_0).to(T_0.device)
-        for b in range(T_0.size(0)):
-            for t in range(T_0.size(1)):
-                T[b][t] = self._graph_conv(A, T_0[b][t])
-
+        T_0 = self._temporal_conv1(X)  # (B, T, N, F)
+        B, L, N, C = T_0.shape
+        T_0_reshape = T_0.reshape(B * L, N, C)
+        # A: (N, N)
+        A_expand = A if A.dim() == 2 else A.repeat(B * L, 1, 1)
+        T_reshape = self._graph_conv(A_expand, T_0_reshape)  # (B*T, N, F)
+        T = T_reshape.reshape(B, L, N, C)
         T = F.relu(T)
         T = self._temporal_conv2(T)
         T = T.permute(0, 2, 1, 3)
