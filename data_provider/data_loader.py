@@ -410,8 +410,7 @@ class DatasetCSAIR(Dataset):
         return len(self.data_x) - self.seq_len - self.pred_len + 1
 
     def inverse_transform(self, data):
-        L, N, C = data.shape
-        return self.scaler.inverse_transform(data.reshape(L, -1)).reshape(L, N, C)
+        return self.scaler.inverse_transform(data)
 
 class Dataset_M4(Dataset):
     def __init__(self, args, root_path, flag='pred', size=None,
