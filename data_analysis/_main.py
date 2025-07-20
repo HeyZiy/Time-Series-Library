@@ -50,9 +50,13 @@ def shifting_value(x, m_num):
         m_normalized = [(M_i - m_min) / (m_max - m_min) for M_i in m]
     return np.median(m_normalized)
 
-# 数据集配置（除了第一个其他是标准测试集）
+# =========================数据集配置================================
+NAME = "CSAIR_departure"
+DATA_PATH = "D:/Documents/CodeFile/python/Time-Series-Library-main/dataset/CSAIR/select_arrival.csv" 
+PERIOD = 48
+COLUMN = "OT"
 DATASETS = [
-    {"name": "Your Data", "path": "../dataset/BCIA/sum_out_30Min_ForLearning.csv", "col": "OT", "period": 48},
+    {"name": NAME, "path": DATA_PATH, "col": COLUMN, "period": PERIOD},
     {"name": "Electricity", "path": "../dataset/electricity/electricity.csv", "col": "OT", "period": 24},
     {"name": "ETTh1", "path": "../dataset/ETT-small/ETTh1.csv", "col": "OT", "period": 24},
     {"name": "ETTh2", "path": "../dataset/ETT-small/ETTh2.csv", "col": "OT", "period": 24},
@@ -69,57 +73,93 @@ RESULTS_FILE = 'dataset_results.json'
 def load_results():
     if os.path.exists(RESULTS_FILE):
         with open(RESULTS_FILE, 'r') as f:
-            return json.load(f)
-    return {}
+            try:
+                data = json.load(f)
+                if isinstance(data, list):
+                    return data
+                elif isinstance(data, dict):
+                    # 兼容旧格式
+                    return list(data.values())
+            except Exception:
+                return []
+    elif os.path.exists('results.csv'):
+        try:
+            df = pd.read_csv('results.csv')
+            return df.to_dict(orient='records')
+        except Exception:
+            return []
+    return []
 
 # 保存结果
 def save_results(results):
     with open(RESULTS_FILE, 'w') as f:
-        json.dump(results, f)
+        json.dump(results, f, ensure_ascii=False, indent=2)
+    # 同步保存为csv
+    try:
+        df = pd.DataFrame(results)
+        df.to_csv('results.csv', index=False)
+    except Exception as e:
+        print(f"保存csv失败: {e}")
 
 if __name__ == "__main__":
-    results = load_results()  # 加载之前的结果
-    m_num = 10  # 与示例保持一致
+    results = load_results()  # 已有结果，list of dict
+    m_num = 10
+    # 已有数据集名集合
+    existing_names = set([r.get("Dataset") for r in results])
 
     for dataset in DATASETS:
+        # 支持col为str或list
+        cols = dataset["col"] if isinstance(dataset["col"], list) else [dataset["col"]]
+        df = pd.read_csv(dataset["path"])
+        # 平稳性检验（只对Your Data的第一列）
         if dataset["name"] == "Your Data":
-            df = pd.read_csv(dataset["path"])
-            # 平稳性检验
-            result = adfuller(df[dataset["col"]])
+            col0 = cols[0]
+            result = adfuller(df[col0])
             print("ADF Statistic:", result[0])
             print("p-value:", result[1])
-            print("Critical Values:", result[4])
+            if len(result) > 4:
+                print("Critical Values:", result[4])
+            else:
+                print("Critical Values: Not available")
             if result[1] < 0.05:
                 print("序列是平稳的")
             else:
                 print("序列是非平稳的")
-        if dataset["name"] not in results:
-            df = pd.read_csv(dataset["path"])
-            series = df[dataset["col"]]
+        if dataset["name"] not in existing_names:
             period = dataset["period"]
-            delta = shifting_value(series, m_num)
-            Ts, Ss = trend_and_season_strength(series, period)
-            # 新增特征
-            volatility = df[dataset["col"]].std()
-            skewness = skew(df[dataset["col"]])
-            kurtosis_value = kurtosis(df[dataset["col"]])
-            missing_value_ratio = df[dataset["col"]].isnull().mean()
+            # 多列分别计算
+            shift_list = []
+            trend_list = []
+            seasonal_list = []
+            volatility_list = []
+            skewness_list = []
+            kurtosis_list = []
+            missing_list = []
+            for col in cols:
+                series = df[col]
+                shift_list.append(shifting_value(series, m_num))
+                t, s = trend_and_season_strength(series, period)
+                trend_list.append(t)
+                seasonal_list.append(s)
+                volatility_list.append(series.std())
+                skewness_list.append(skew(series))
+                kurtosis_list.append(kurtosis(series))
+                missing_list.append(series.isnull().mean())
+            # 取均值
             results.append({
                 "Dataset": dataset["name"],
-                "Shift": delta,
-                "Trend": Ts,
-                "Seasonal": Ss,
-                "Volatility": volatility,
-                "Skewness": skewness,
-                "Kurtosis": kurtosis_value,
-                "Missing Value Ratio": missing_value_ratio
+                "Shift": float(np.mean(shift_list)),
+                "Trend": float(np.mean(trend_list)),
+                "Seasonal": float(np.mean(seasonal_list)),
+                "Volatility": float(np.mean(volatility_list)),
+                "Skewness": float(np.mean(skewness_list)),
+                "Kurtosis": float(np.mean(kurtosis_list)),
+                "Missing Value Ratio": float(np.mean(missing_list))
             })
+            print(f"已添加新结果: {dataset['name']} (多列均值, 列: {cols})")
         else:
-            print(f"Using saved results for {dataset['name']}")
+            print(f"已存在结果，跳过: {dataset['name']}")
 
-    # 保存结果
+    # 保存并输出
     save_results(results)
-
-    # 打印对比结果
-    df = pd.DataFrame(results)
-    df.to_csv("results.csv", index=False)
+    print("全部结果已保存到 dataset_results.json 和 results.csv")
