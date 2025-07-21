@@ -8,6 +8,7 @@ PRED_LENS=(24)
 for PRED_LEN in "${PRED_LENS[@]}"
 do
     python -u run.py \
+        --task_name "st" \
         --is_training 1 \
         --root_path "./dataset/CSAIR/" \
         --data_path "${DATASET}" \

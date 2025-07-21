@@ -2,7 +2,7 @@ import argparse
 import os
 import torch
 import torch.backends
-from exp.exp_long_term_forecasting import ExpLongTermForecast
+from exp.exp_main import ExpLongTermForecast
 from utils.print_args import print_args
 import random
 import numpy as np
@@ -16,9 +16,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='TimesNet')
 
     # basic config
-    # parser.add_argument('--task_name', type=str, required=True, default='long_term_forecast',
-    #                     help='task name, options:[long_term_forecast, short_term_forecast, imputation, classification, anomaly_detection]')
-    ### 修改 为了清晰只保留了长序列预测
+    parser.add_argument('--task_name', type=str, default='t',
+                        help='task name, options:[t for time series forecasting, st for spatio-temporal forecasting]')
+    ### 修改 任务定义为时序预测和时空图预测
     parser.add_argument('--is_training', type=int, required=True, default=1, help='status')
     parser.add_argument('--model_id', type=str, required=True, default='test', help='model id')
     parser.add_argument('--model', type=str, required=True, default='Autoformer',

@@ -289,15 +289,47 @@ class ExpLongTermForecast(Exp_Basic):
 
     def _forward_model(self, batch_x, batch_x_mark, dec_inp, batch_y_mark):
         """统一的模型前向传播方法"""
-        def _model_call():
-            if self.args.model == 'iCross':
-                return self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-            else:
-                outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                return outputs, 0, None  # balance_loss=0, variable_usage=None
-        
+        # 记录原始形状信息用于后续恢复
+        original_shape = batch_x.shape
+        reshape_applied = False
+        unsqueeze_applied = False
+
+        # 根据任务类型调整batch_x形状
+        if self.args.task_name == 't' and len(batch_x.shape) == 4:
+            batch_x = batch_x.reshape(batch_x.shape[0], batch_x.shape[1], -1)
+            reshape_applied = True
+        elif self.args.task_name == 'st' and len(batch_x.shape) == 3:
+            batch_x = batch_x.unsqueeze(-1)
+            unsqueeze_applied = True
+
+        # 模型前向传播
         if self.args.use_amp:
             with torch.cuda.amp.autocast():
-                return _model_call()
+                if self.args.model == 'iCross':
+                    outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                else:
+                    outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                    balance_loss, variable_usage = 0, None
         else:
-            return _model_call()
+            if self.args.model == 'iCross':
+                outputs, balance_loss, variable_usage = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+            else:
+                outputs = self.model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
+                balance_loss, variable_usage = 0, None
+
+        # 对outputs应用相应的逆向操作以匹配原始batch_x形状
+        if reshape_applied:
+            # 如果之前对batch_x做了reshape，则需要将outputs reshape回去
+            # 假设outputs的前两个维度与batch_x相同，最后一个维度需要恢复
+            if len(outputs.shape) == 3 and len(original_shape) == 4:
+                # 计算原始的最后两个维度
+                last_two_dims = original_shape[2] * original_shape[3]
+                if outputs.shape[-1] == last_two_dims:
+                    outputs = outputs.reshape(outputs.shape[0], outputs.shape[1], original_shape[2], original_shape[3])
+        elif unsqueeze_applied:
+            # 如果之前对batch_x做了unsqueeze，则需要将outputs squeeze回去
+            if len(outputs.shape) == 4 and outputs.shape[-1] == 1:
+                outputs = outputs.squeeze(-1)
+
+        return outputs, balance_loss, variable_usage
+
