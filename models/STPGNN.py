@@ -75,6 +75,7 @@ class pgcn(nn.Module):
         return h
 
 class Model(nn.Module):
+    '''config:{enc_in, node_num, c_out, pred_len}'''
     def __init__(self, configs, dropout=0.3, topk=35, residual_channels=16, dilation_channels=16, end_channels=512,
                  kernel_size=2, blocks=4, layers=2, days=24, dims=40, order=2, normalization="batch"):
         super(Model, self).__init__()
@@ -110,6 +111,7 @@ class Model(nn.Module):
         self.nodevec_p2 = nn.Parameter(torch.randn(configs.node_num, dims), requires_grad=True)
         self.nodevec_p3 = nn.Parameter(torch.randn(configs.node_num, dims), requires_grad=True)
         self.nodevec_pk = nn.Parameter(torch.randn(dims, dims, dims), requires_grad=True)
+        self.pivweight = nn.Parameter(torch.randn(configs.node_num, configs.node_num), requires_grad=True)
   
         for b in range(blocks):
             additional_scope = kernel_size - 1
@@ -175,18 +177,58 @@ class Model(nn.Module):
         return adp
     
     def pivotalconstruct(self, x, adj, k):
+        """
+        构建基于关键节点的图邻接矩阵
+        
+        Args:
+            x: 输入特征张量 (B, 1, N, T)
+            adj: 预定义的邻接矩阵 (N, N)
+            k: 选择的top-k关键节点数量
+            
+        Returns:
+            adjp: 基于关键节点的邻接矩阵 (1, N, N)
+        """
+        # x: (B, 1, N, T) -> (B, N, T) 去除通道维度
         x = x.squeeze(1)
+        
+        # x: (B, N, T) -> (N, T) 对批次维度求和
         x = x.sum(dim=0)
+        
+        # y: (N, T) -> (N,) -> (1, N) 对时间维度求和并增加批次维度
         y = x.sum(dim=1).unsqueeze(0)
+        
+        # 计算节点间的相关性矩阵
+        # x[:,:-1]: (N, T-1) 去掉最后一个时间步
+        # x.transpose(0, 1)[1:,:]: (T-1, N) 去掉第一个时间步并转置
+        # adjp: (N, N) 节点间的时序相关性矩阵，除以归一化因子y
         adjp = torch.einsum('ij, jk->ik', x[:,:-1], x.transpose(0, 1)[1:,:]) / y
+        
+        # adjp: (N, N) 与预定义邻接矩阵相乘，保留结构信息
         adjp = adjp * adj
+        
+        # score: (N,) 计算每个节点的重要性分数（入度+出度）
         score = adjp.sum(dim=0) + adjp.sum(dim=1)
+        
+        # 获取节点数量
         N = x.size(0)
-        _, topk_indices = torch.topk(score,k)
-        mask = torch.zeros(N, dtype=torch.bool,device=x.device)
+        
+        # 选择top-k重要节点
+        # topk_indices: (k,) 最重要的k个节点的索引
+        _, topk_indices = torch.topk(score, k)
+        
+        # mask: (N,) 创建布尔掩码，标记重要节点
+        mask = torch.zeros(N, dtype=torch.bool, device=x.device)
         mask[topk_indices] = True
+        
+        # 只保留重要节点之间的连接
+        # mask.unsqueeze(1): (N, 1) mask.unsqueeze(0): (1, N)
+        # masked_matrix: (N, N) 只有重要节点之间的连接被保留
         masked_matrix = adjp * mask.unsqueeze(1) * mask.unsqueeze(0)
+        
+        # adjp: (N, N) 对掩码后的矩阵进行ReLU激活和行归一化
         adjp = F.softmax(F.relu(masked_matrix), dim=1)
+        
+        # return: (1, N, N) 增加批次维度用于后续卷积操作
         return (adjp.unsqueeze(0))
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec):
@@ -203,10 +245,9 @@ class Model(nn.Module):
             xo = inputs
         x = self.start_conv(xo)
         x_a = self.start_conv_a(xo)
-        skip = 0
+        skip = None
         adj = self.dgconstruct(self.nodevec_p1[ind], self.nodevec_p2, self.nodevec_p3, self.nodevec_pk)
-        pivweight = nn.Parameter(torch.randn(num_nodes, num_nodes).to(x.device), requires_grad=True).to(x.device)
-        adj_p = self.pivotalconstruct(x_a, pivweight, self.topk)
+        adj_p = self.pivotalconstruct(x_a, self.pivweight.to(x.device), self.topk)
         supports = [adj]
         supports_a = [adj_p]
     
@@ -224,13 +265,13 @@ class Model(nn.Module):
             x = x + residual[:, :, :, -x.size(3):]
             s = x
             s = self.skip_convs[i](s)
-            if isinstance(skip, int):
+            if skip is None:
                 skip = s
             else:
                 skip = torch.cat([s, skip], dim=-1)
             x = self.normal[i](x)
 
-        x = F.relu(skip).permute(0, 3, 2, 1)
+        x = F.relu(skip).permute(0, 3, 2, 1) if skip is not None else torch.zeros_like(x)
         x = F.relu(self.end_conv_1(x))
         x = self.end_conv_2(x)
         return x
