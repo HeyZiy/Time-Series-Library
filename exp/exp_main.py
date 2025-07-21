@@ -2,7 +2,7 @@ from matplotlib import pyplot as plt
 
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
-from utils.tools import EarlyStopping, adjust_learning_rate, visual
+from utils.tools import EarlyStopping, adjust_learning_rate, visual, visual_csair
 from utils.metrics import metric
 import torch
 import torch.nn as nn
@@ -242,15 +242,20 @@ class ExpLongTermForecast(Exp_Basic):
         preds = np.concatenate(preds, axis=0)
         trues = np.concatenate(trues, axis=0)
         print('test shape:', preds.shape, trues.shape)
-        preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
-        trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
-        print('test shape:', preds.shape, trues.shape)
-
+        # preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
+        # trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
+        # print('test shape:', preds.shape, trues.shape)
+        ### 没啥用
         ### 画图
-        for i in range(preds.shape[0]//480):
-            visual(trues[480*i:480*i+480,0],preds[480*i:480*i+480,0], os.path.join(folder_path,  f'test{i}.jpg'))
-        visual(trues[480*i+480:,0],preds[480*i+480:,0], os.path.join(folder_path,  f'test{i+1}.jpg'))
-
+        if self.args.task_name == 't':
+            # 480个点（10天）一张图，手动参数,只画第一个预测点
+            for i in range(preds.shape[0]//480):
+                visual(trues[480*i:480*i+480,0],preds[480*i:480*i+480,0], os.path.join(folder_path,  f'test{i}.jpg'))
+            visual(trues[480*i+480:,0],preds[480*i+480:,0], os.path.join(folder_path,  f'test{i+1}.jpg'))
+        elif self.args.task_name == 'st':
+            # 一个节点一张图,只画第一个预测点
+            for n in range(preds.shape[1]):
+                visual_csair(trues[:,0,n],preds[:,0,n], os.path.join(folder_path,  f'test{n}.jpg'))
         # result save
         folder_path = './results/' + setting + '/'
         if not os.path.exists(folder_path):
