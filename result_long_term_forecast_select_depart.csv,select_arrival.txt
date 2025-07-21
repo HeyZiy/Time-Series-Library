@@ -7,3 +7,6 @@ mse:0.8708285093307495, mae:0.5519533753395081, mape:0.389520525932312, dtw:Not 
 csair_48_24_PatchTST_CSAIR_ftM_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:0.8865053653717041, mae:0.5554156303405762, mape:0.3868137001991272, dtw:Not calculated
 
+csair_48_24_STPGNN_CSAIR_ftM_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:0.8708686232566833, mae:0.553930938243866, mape:0.38960012793540955, dtw:Not calculated
+
