@@ -6,5 +6,6 @@
 #./scripts/long_term_forecast_CSAIR/Crossformer.sh
 
 #./scripts/long_term_forecast_CSAIR/iTransformer.sh
-
- ./scripts/long_term_forecast_CSAIR/STGCN.sh
+# 时空图
+# ./scripts/long_term_forecast_CSAIR/STGCN.sh
+  ./scripts/long_term_forecast_CSAIR/STPGNN.sh
