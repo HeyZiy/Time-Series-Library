@@ -86,7 +86,7 @@ if __name__ == '__main__':
                         help='down sampling method, only support avg, max, conv')
     parser.add_argument('--seg_len', type=int, default=96,
                         help='the length of segmen-wise iteration of SegRNN')
-
+    parser.add_argument('--pos', type=int, choices=[0, 1], default=1, help='Positional Embedding. Set pos to 0 or 1')
     # optimization
     parser.add_argument('--num_workers', type=int, default=0, help='data loader num workers')
     ### 根据经验要改成0不然会慢
@@ -139,8 +139,8 @@ if __name__ == '__main__':
     parser.add_argument('--discsdtw', default=False, action="store_true",
                         help="Discrimitive shapeDTW warp preset augmentation")
     parser.add_argument('--extra_tag', type=str, default="", help="Anything extra")
-
-    # TimeXer、patchTST
+    ### ================================================模型参数======================================================== 
+    # TimeXer、patchTST、 TimeFilter
     parser.add_argument('--patch_len', type=int, default=16, help='patch length')
     parser.add_argument('--stride', type=int, default=8, help='stride')
     # VCformer
@@ -161,7 +161,9 @@ if __name__ == '__main__':
     parser.add_argument('--cycle', type=int, default=24, help='cycle length')
     parser.add_argument('--model_type', type=str, default='mlp', help='model type, options: [linear, mlp]')
     parser.add_argument('--use_revin', type=int, default=0, help='1: use revin or 0: no revin')
-
+    # TimeFilter
+    parser.add_argument('--alpha', type=float, default=0.1, help='KNN for Graph Construction')
+    parser.add_argument('--top_p', type=float, default=0.5, help='Dynamic Routing in MoE')
 
 
 

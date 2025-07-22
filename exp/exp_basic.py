@@ -3,7 +3,7 @@ import torch
 from models import Autoformer, Transformer, TimesNet, Nonstationary_Transformer, DLinear, FEDformer, \
     Informer, LightTS, Reformer, ETSformer, Pyraformer, PatchTST, MICN, Crossformer, FiLM, iTransformer, \
     Koopa, TiDE, FreTS, TimeMixer, TSMixer, SegRNN, MambaSimple, TemporalFusionTransformer, SCINet, PAttn, TimeXer, \
-    WPMixer, MultiPatchFormer, iCross,VCformer,PatchFCformer,MultiTransformerplus,CycleNet, STGCN, STPGNN
+    WPMixer, MultiPatchFormer, iCross,VCformer,PatchFCformer,MultiTransformerplus,CycleNet, STGCN, STPGNN,TimeFilter
 
 
 class Exp_Basic(object):
@@ -46,6 +46,7 @@ class Exp_Basic(object):
             "CycleNet": CycleNet,
             "STGCN": STGCN,
             "STPGNN": STPGNN,
+            "TimeFilter": TimeFilter
         }
         if args.model == 'Mamba':
             print('Please make sure you have successfully installed mamba_ssm')
