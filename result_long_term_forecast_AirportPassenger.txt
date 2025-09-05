@@ -41,3 +41,6 @@ mse:51319.23828125, mae:167.67613220214844, mape:0.2538241744041443, dtw:Not cal
 BCIA_48_6_MultiTransformerplus_custom_ftS_sl48_ll48_pl6_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
 mse:98483.46875, mae:219.45697021484375, mape:0.23751990497112274, dtw:Not calculated
 
+BCIA_48_24_PatchTST_custom_ftS_sl48_ll0_pl24_dm512_nh8_el2_dl1_df512_expand2_dc4_fc1_ebtimeF_dtTrue_Exp_0  
+mse:54673.22265625, mae:173.60301208496094, mape:0.2700639069080353, dtw:Not calculated
+

@@ -1,7 +1,4 @@
 import numpy as np
-import sklearn.metrics as sm
-
-import numpy as np
 
 def r2_score(y_true, y_pred):
     if hasattr(y_true, 'numpy'):
@@ -103,11 +100,26 @@ def MSPE(pred, true):
 
 
 def metric(pred, true):
-    mae = MAE(pred, true)
-    mse = MSE(pred, true)
-    rmse = RMSE(pred, true)
-    mape = masked_mape(pred, true)
-    mspe = MSPE(pred, true)
-    r2 = r2_score(pred, true)
+    # 计算所有指标
 
-    return mae, mse, rmse, mape, mspe, r2
+    results = {"mae" : MAE(pred, true),
+               "mse" : MSE(pred, true),
+               "rmse" : RMSE(pred, true),
+               "mape" : masked_mape(pred, true),
+               # "masked_mape" : masked_mape_with_counts(pred, true),
+               "mspe" : MSPE(pred, true),
+               "r2": r2_score(true, pred),}
+
+    # 转换所有numpy类型为Python原生类型，确保JSON序列化正常
+    converted_results = {}
+    for key, value in results.items():
+        if isinstance(value, np.integer):
+            converted_results[key] = int(value)
+        elif isinstance(value, np.floating):
+            converted_results[key] = float(value)
+        elif isinstance(value, np.ndarray):
+            converted_results[key] = value.tolist()
+        else:
+            converted_results[key] = value
+
+    return converted_results

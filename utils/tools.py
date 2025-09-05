@@ -1,10 +1,8 @@
-import os
+import math
 
+import matplotlib.pyplot as plt
 import numpy as np
 import torch
-import matplotlib.pyplot as plt
-import pandas as pd
-import math
 
 plt.switch_backend('agg')
 
@@ -92,31 +90,6 @@ def visual(true, preds=None, name='./pic/test.pdf'):
     plt.savefig(name, bbox_inches='tight')
 
 
-def visual_csair(true, preds=None, name='./pic/test_subplots.pdf'):
-    """
-    Results visualization with two subplots for true[:,0] and true[:,1]
-    """
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
-    
-    # First subplot for true[:,0]
-    ax1.plot(true[:, 0], label='GroundTruth_0', linewidth=2)
-    if preds is not None:
-        ax1.plot(preds[:, 0], label='Prediction_0', linewidth=2)
-    ax1.legend()
-    ax1.set_title('Dimension 0')
-    ax1.grid(True)
-    
-    # Second subplot for true[:,1]
-    ax2.plot(true[:, 1], label='GroundTruth_1', linewidth=2)
-    if preds is not None:
-        ax2.plot(preds[:, 1], label='Prediction_1', linewidth=2)
-    ax2.legend()
-    ax2.set_title('Dimension 1')
-    ax2.grid(True)
-    
-    plt.tight_layout()
-    plt.savefig(name, bbox_inches='tight')
-    plt.close()
 
 
 def adjustment(gt, pred):

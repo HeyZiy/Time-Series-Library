@@ -1,18 +1,19 @@
-from matplotlib import pyplot as plt
-
-from data_provider.data_factory import data_provider
-from exp.exp_basic import Exp_Basic
-from utils.tools import EarlyStopping, adjust_learning_rate, visual, visual_csair
-from utils.metrics import metric
-import torch
-import torch.nn as nn
-from torch import optim
 import os
 import time
 import warnings
+import json
+from einops import rearrange,repeat
 import numpy as np
-from utils.dtw_metric import dtw, accelerated_dtw
-from utils.augmentation import run_augmentation, run_augmentation_single
+import torch
+import torch.nn as nn
+from matplotlib import pyplot as plt
+from torch import optim
+
+from data_provider.data_factory import data_provider
+from exp.exp_basic import Exp_Basic
+from utils.dtw_metric import accelerated_dtw
+from utils.metrics import metric
+from utils.tools import EarlyStopping, adjust_learning_rate, visual
 
 warnings.filterwarnings('ignore')
 
@@ -57,14 +58,9 @@ class ExpLongTermForecast(Exp_Basic):
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
                 dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
                 outputs, _ , _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
-                if self.args.features == 'MS':
-                    f_dim = -1
-                elif self.args.features == 'MN':
-                    f_dim = -self.args.f_dim
-                else:
-                    f_dim = 0
-                outputs = outputs[:, -self.args.pred_len:, f_dim:]
-                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
+                f_dim = -self.args.f_dim if self.args.features != 'S' else 0
+                outputs = outputs[..., f_dim:]
+                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device) ### 因为要兼容label_len ！= 0
 
                 pred = outputs.detach().cpu()
                 true = batch_y.detach().cpu()
@@ -116,17 +112,11 @@ class ExpLongTermForecast(Exp_Basic):
                 # decoder input
                 dec_inp = torch.zeros_like(batch_y[:, -self.args.pred_len:, :]).float()
                 dec_inp = torch.cat([batch_y[:, :self.args.label_len, :], dec_inp], dim=1).float().to(self.device)
-
                 outputs, balance_loss , _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
                 ### 改动：变成统一的前向传播方法，增加MN的任务方式。
-                if self.args.features == 'MS':
-                    f_dim = -1
-                elif self.args.features == 'MN':
-                    f_dim = -self.args.f_dim
-                else:
-                    f_dim = 0
-                outputs = outputs[:, -self.args.pred_len:, f_dim:]
-                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
+                f_dim = -self.args.f_dim if self.args.features != 'S' else 0
+                outputs = outputs[..., f_dim:]
+                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device) ### 因为要兼容label_len ！= 0
                 loss = criterion(outputs, batch_y) + balance_loss
                 train_loss.append(loss.item())
 
@@ -166,6 +156,8 @@ class ExpLongTermForecast(Exp_Basic):
         plt.plot(train_losses, label='Train loss')
         plt.plot(val_losses, label='Validation loss')
         plt.legend()
+        plt.yscale('log')
+        plt.xlabel('Epoch')
         folder_path = './results/' + setting + '/'
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
@@ -187,6 +179,7 @@ class ExpLongTermForecast(Exp_Basic):
 
         preds = []
         trues = []
+        inputs = []
         folder_path = './results/' + setting + '/'
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
@@ -205,16 +198,14 @@ class ExpLongTermForecast(Exp_Basic):
 
                 outputs, _, _ = self._forward_model(batch_x, batch_x_mark, dec_inp, batch_y_mark)
 
-                if self.args.features == 'MS':
-                    f_dim = -1
-                elif self.args.features == 'MN':
-                    f_dim = -self.args.f_dim
-                else:
-                    f_dim = 0
+                f_dim = -self.args.f_dim if self.args.features != 'S' else 0
+                outputs = outputs[..., f_dim:]
+                batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device) ### 因为要兼容label_len ！= 0
                 outputs = outputs[:, -self.args.pred_len:, :]
                 batch_y = batch_y[:, -self.args.pred_len:, :] ### .to(self.device)
                 outputs = outputs.detach().cpu().numpy()
                 batch_y = batch_y.detach().cpu().numpy()
+                batch_x = batch_x.detach().cpu().numpy()
                 if test_data.scale and self.args.inverse:
                     shape = batch_y.shape
                     if outputs.shape[2] != batch_y.shape[2]:
@@ -224,19 +215,18 @@ class ExpLongTermForecast(Exp_Basic):
 
                 outputs = outputs[:, :, f_dim:]
                 batch_y = batch_y[:, :, f_dim:]
+                batch_x = batch_x[:, :, f_dim:]
 
-                pred = outputs
-                true = batch_y
-
-                preds.append(pred)
-                trues.append(true)
+                preds.append(outputs)
+                trues.append(batch_y)
+                inputs.append(batch_x)
                 # if i % 20 == 0: ###改动：全画图
-                input = batch_x.detach().cpu().numpy()
+
                 if test_data.scale and self.args.inverse:
-                    shape = input.shape
-                    input = test_data.inverse_transform(input.reshape(shape[0] * shape[1], -1)).reshape(shape)
-                gt = np.concatenate((input[0, :, -1], true[0, :, -1]), axis=0)
-                pd = np.concatenate((input[0, :, -1], pred[0, :, -1]), axis=0)
+                    shape = batch_x.shape
+                    batch_x = test_data.inverse_transform(batch_x.reshape(shape[0] * shape[1], -1)).reshape(shape)
+                gt = np.concatenate((batch_x[0, :, -1], batch_y[0, :, -1]), axis=0)
+                pd = np.concatenate((batch_x[0, :, -1], outputs[0, :, -1]), axis=0)
                 visual(gt, pd, os.path.join(folder_path, str(i) + '.jpg')) ###改动，图片画图
 
         preds = np.concatenate(preds, axis=0)
@@ -252,14 +242,7 @@ class ExpLongTermForecast(Exp_Basic):
             for i in range(preds.shape[0]//480):
                 visual(trues[480*i:480*i+480,0],preds[480*i:480*i+480,0], os.path.join(folder_path,  f'test{i}.jpg'))
             visual(trues[480*i+480:,0],preds[480*i+480:,0], os.path.join(folder_path,  f'test{i+1}.jpg'))
-        elif self.args.task_name == 'st':
-            # 一个节点一张图,只画第一个预测点
-            for n in range(preds.shape[1]):
-                visual_csair(trues[:,0,n],preds[:,0,n], os.path.join(folder_path,  f'test{n}.jpg'))
         # result save
-        folder_path = './results/' + setting + '/'
-        if not os.path.exists(folder_path):
-            os.makedirs(folder_path)
 
         # dtw calculation
         if self.args.use_dtw:
@@ -277,18 +260,26 @@ class ExpLongTermForecast(Exp_Basic):
             dtw = 'Not calculated'
 
         metrics = metric(preds, trues) ###改动, 改变输出方式
-        print('mse:{}, mae:{}, dtw:{}'.format(metrics[1], metrics[0], dtw))
-        print('R2:{}'.format(metrics[5]))
+        print(f'mse:{metrics["mse"]}, mae:{metrics["mae"]}, dtw:{dtw}')
+        print(f'R2:{metrics["r2"]}')
         f = open(f"result_long_term_forecast_{self.args.data_path[:-4]}.txt", 'a') ###改动 增加数据集名称
         f.write(setting + "  \n")
-        f.write(f'mse:{metrics[1]}, mae:{metrics[0]}, mape:{metrics[3]}, dtw:{dtw}') ###改动 增加mape
+        f.write(f'mse:{metrics["mse"]}, mae:{metrics["mae"]}, mape:{metrics["mape"]}, dtw:{dtw}')
         f.write('\n')
         f.write('\n')
         f.close()
 
-        np.save(folder_path + 'metrics.npy', np.array(metrics))
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)
+        complete_metrics = {
+            'prediction_metrics': metrics,
+            'dtw': float(dtw) if dtw != 'Not calculated' else None,
+            'setting': setting,
+            'data_path': self.args.data_path,
+            'model': self.args.model,
+        }
+        with open(folder_path + 'metrics.json', 'w') as f:
+            json.dump(complete_metrics, f, indent=4, ensure_ascii=False)
 
         return
 

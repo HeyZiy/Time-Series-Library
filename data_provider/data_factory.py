@@ -1,6 +1,4 @@
-from data_provider.data_loader import Dataset_ETT_hour, Dataset_ETT_minute, DatasetCustom, Dataset_M4, PSMSegLoader, \
-    MSLSegLoader, SMAPSegLoader, SMDSegLoader, SWATSegLoader, UEAloader, DatasetCSAIR
-from data_provider.uea import collate_fn
+from data_provider.data_loader import Dataset_ETT_hour, Dataset_ETT_minute, DatasetCustom
 from torch.utils.data import DataLoader
 
 data_dict = {
@@ -9,14 +7,6 @@ data_dict = {
     'ETTm1': Dataset_ETT_minute,
     'ETTm2': Dataset_ETT_minute,
     'custom': DatasetCustom,
-    'm4': Dataset_M4,
-    'PSM': PSMSegLoader,
-    'MSL': MSLSegLoader,
-    'SMAP': SMAPSegLoader,
-    'SMD': SMDSegLoader,
-    'SWAT': SWATSegLoader,
-    'UEA': UEAloader,
-    'CSAIR': DatasetCSAIR
 }
 
 

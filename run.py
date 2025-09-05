@@ -1,13 +1,16 @@
 import argparse
-import os
-import torch
+import random
+import sys
+
+import numpy as np
 import torch.backends
+
 from exp.exp_main import ExpLongTermForecast
 from utils.print_args import print_args
-import random
-import numpy as np
-
+import time
 if __name__ == '__main__':
+    # 清空显卡缓存
+    torch.cuda.memory.reset_peak_memory_stats()
     fix_seed = 2021
     random.seed(fix_seed)
     torch.manual_seed(fix_seed)
@@ -15,30 +18,35 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(description='TimesNet')
 
-    # basic config
+    # basic config======================================================================
     parser.add_argument('--task_name', type=str, default='t',
                         help='task name, options:[t for time series forecasting, st for spatio-temporal forecasting]')
-    ### 修改 任务定义为时序预测和时空图预测
+    parser.add_argument('--random_state', type=int, default=28)
+    ### 修改 任务定义为时序预测和时空图预测，目前仅支持时序预测
     parser.add_argument('--is_training', type=int, required=True, default=1, help='status')
     parser.add_argument('--model_id', type=str, required=True, default='test', help='model id')
     parser.add_argument('--model', type=str, required=True, default='Autoformer',
                         help='model name, options: [Autoformer, Transformer, TimesNet]')
+    parser.add_argument('--exp', type=str, default='Main',choices=['Main', 'OneStep', 'WoHis'], help="experiment name")
 
-    # data loader
+    # data loader=========================================================================
     parser.add_argument('--data', type=str, required=True, default='ETTh1', help='dataset type')
     parser.add_argument('--root_path', type=str, default='./data/ETT/', help='root path of the data file')
     parser.add_argument('--data_path', type=str, default='ETTh1.csv', help='data file')
     parser.add_argument('--features', type=str, default='MS',
                         help='forecasting task, options:[M, S, MS]; M:multivariate predict multivariate, S:univariate predict univariate, MS:multivariate predict univariate')
-    parser.add_argument('--f_dim', type=int, default=2) ### 自增
-    parser.add_argument('--target', type=str, default='OT', help='target feature in S or MS task')
+    parser.add_argument('--f_dim', type=int, default=2)
+    parser.add_argument('--embed', type=str, default='timeF',
+                        help='time features encoding, options:[timeF, fixed, learned]')
+    ### 修改，维度的输出逻辑改为f_dim控制，只能觉得预测最后的f_dim维度。
+    parser.add_argument('--target', type=str, default='OT', help='target feature in S') ### 修改，预测的目标仅在S模式下有意义
     parser.add_argument('--freq', type=str, default='h',
                         help='freq for time features encoding, options:[s:secondly, t:minutely, h:hourly, d:daily, b:business days, w:weekly, m:monthly], you can also use more detailed freq like 15min or 3h')
     parser.add_argument('--checkpoints', type=str, default='./checkpoints/', help='location of model checkpoints')
 
     # forecasting task
     parser.add_argument('--seq_len', type=int, default=96, help='input sequence length')
-    parser.add_argument('--label_len', type=int, default=48, help='start token length')
+    parser.add_argument('--label_len', type=int, default=0, help='start token length') ### 0表示不使用start token
     parser.add_argument('--pred_len', type=int, default=96, help='prediction sequence length')
     parser.add_argument('--seasonal_patterns', type=str, default='Monthly', help='subset for M4')
     parser.add_argument('--inverse', action='store_true', help='inverse output data', default=True)
@@ -48,7 +56,6 @@ if __name__ == '__main__':
     parser.add_argument('--graph_path', type=str, default='./dataset/CSAIR/flow_graph.csv', help='path to the graph file for spatio-temporal forecasting')
     # inputation task
     parser.add_argument('--mask_rate', type=float, default=0.25, help='mask ratio')
-
     # anomaly detection task
     parser.add_argument('--anomaly_ratio', type=float, default=0.25, help='prior anomaly ratio (%%)')
 
@@ -72,8 +79,6 @@ if __name__ == '__main__':
                         help='whether to use distilling in encoder, using this argument means not using distilling',
                         default=True)
     parser.add_argument('--dropout', type=float, default=0.1, help='dropout')
-    parser.add_argument('--embed', type=str, default='timeF',
-                        help='time features encoding, options:[timeF, fixed, learned]')
     parser.add_argument('--activation', type=str, default='gelu', help='activation')
     parser.add_argument('--channel_independence', type=int, default=1,
                         help='0: channel dependence 1: channel independence for FreTS model')
@@ -206,61 +211,39 @@ if __name__ == '__main__':
         for ii in range(args.itr):
             # setting record of experiments
             exp = Exp(args)  # set experiments
-            setting = '{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
-                args.model_id,
-                args.model,
-                args.data,
-                args.features,
-                args.seq_len,
-                args.label_len,
-                args.pred_len,
-                args.d_model,
-                args.n_heads,
-                args.e_layers,
-                args.d_layers,
-                args.d_ff,
-                args.expand,
-                args.d_conv,
-                args.factor,
-                args.embed,
-                args.distil,
-                args.des, ii)
+            setting = (f'{args.model_id}_{args.model}_{args.data}_'
+                       f'ft{args.features}_sl{args.seq_len}_ll{args.label_len}_pl{args.pred_len}_'
+                       f'dm{args.d_model}_nh{args.n_heads}_el{args.e_layers}_dl{args.d_layers}_df{args.d_ff}_'
+                       f'expand{args.expand}_dc{args.d_conv}_fc{args.factor}_eb{args.embed}_dt{args.distil}_{args.des}_{ii}')
 
-            print('>>>>>>>start training : {}>>>>>>>>>>>>>>>>>>>>>>>>>>'.format(setting))
+            print(f'>>>>>>>start training : {setting}>>>>>>>>>>>>>>>>>>>>>>>>>>')
+            # 记录时间
+            start_time = time.time()
             exp.train(setting)
-
-            print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
+            end_time = time.time()
+            print(f'Time cost: {end_time - start_time:.2f}s')
+            print(f'>>>>>>>testing : {setting}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+            start_time = time.time()
             exp.test(setting)
-            # if args.gpu_type == 'mps':
-            #     torch.backends.mps.empty_cache()
-            # elif args.gpu_type == 'cuda':
-            torch.cuda.empty_cache()
+            end_time = time.time()
+            print(f'Time cost: {end_time - start_time:.2f}s')
     else:
         exp = Exp(args)  # set experiments
         ii = 0
-        setting = '{}_{}_{}_ft{}_sl{}_ll{}_pl{}_dm{}_nh{}_el{}_dl{}_df{}_expand{}_dc{}_fc{}_eb{}_dt{}_{}_{}'.format(
-            args.model_id,
-            args.model,
-            args.data,
-            args.features,
-            args.seq_len,
-            args.label_len,
-            args.pred_len,
-            args.d_model,
-            args.n_heads,
-            args.e_layers,
-            args.d_layers,
-            args.d_ff,
-            args.expand,
-            args.d_conv,
-            args.factor,
-            args.embed,
-            args.distil,
-            args.des, ii)
+        setting = (f'{args.model_id}_{args.model}_{args.data}_'
+                   f'ft{args.features}_sl{args.seq_len}_ll{args.label_len}_pl{args.pred_len}_'
+                   f'dm{args.d_model}_nh{args.n_heads}_el{args.e_layers}_dl{args.d_layers}_df{args.d_ff}_'
+                   f'expand{args.expand}_dc{args.d_conv}_fc{args.factor}_eb{args.embed}_dt{args.distil}_{args.des}_{ii}')
 
-        print('>>>>>>>testing : {}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'.format(setting))
+        print(f'>>>>>>>testing : {setting}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+        start_time = time.time()
         exp.test(setting, test=1)
-        # if args.gpu_type == 'mps':
-        #     torch.backends.mps.empty_cache()
-        # elif args.gpu_type == 'cuda':
-        torch.cuda.empty_cache()
+        end_time = time.time()
+        print(f'Time cost: {end_time - start_time:.2f}s')
+    # 打印GPU内存使用情况
+    peak = torch.cuda.max_memory_allocated() / 1024.0 / 1024.0 if torch.cuda.is_available() else 0
+    print(f'Peak GPU memory usage: {peak:.2f} MB')
+    # if args.gpu_type == 'mps':
+    #     torch.backends.mps.empty_cache()
+    # elif args.gpu_type == 'cuda':
+    torch.cuda.empty_cache()

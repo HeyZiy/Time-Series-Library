@@ -1,7 +1,10 @@
-model_name=PatchTST
+# 设置工作目录为根目录
+cd "$(dirname "$0")"/../..
+# 读取文件名作为模型名
+model_name=$(basename "$0" .sh)
 dataset=AirportPassenger
 #pred_lens=(6 12 24 48)
-pred_lens=(6)
+pred_lens=(24)
 for pred_len in "${pred_lens[@]}"
 do
   python -u run.py \
@@ -11,9 +14,9 @@ do
     --model_id BCIA_48_"$pred_len" \
     --model $model_name \
     --data custom \
-    --features M \
+    --features S --target OT \
     --seq_len 48 \
-    --label_len 48 \
+    --label_len 0 \
     --pred_len "$pred_len" \
     --e_layers 2 \
     --d_layers 1 \
