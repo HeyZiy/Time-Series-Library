@@ -55,6 +55,13 @@ class Exp_Basic(object):
 
         self.device = self._acquire_device()
         self.model = self._build_model().to(self.device)
+        # Print model parameter summary once after construction
+        try:
+            from utils.param_counter import print_model_parameters
+            print_model_parameters(self.model, self.args.model)
+        except Exception as e:
+            # Non-fatal: continue even if counting fails
+            print(f"[Warn] Failed to print model parameter summary: {e}")
 
     def _build_model(self):
         raise NotImplementedError
