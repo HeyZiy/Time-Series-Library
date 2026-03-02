@@ -126,9 +126,9 @@ class DataEmbedding(nn.Module):
         return self.dropout(x)
 
 
-class DataEmbeddingInverted(nn.Module):
-    def __init__(self, c_in, d_model, dropout=0.1):
-        super(DataEmbeddingInverted, self).__init__()
+class DataEmbedding_inverted(nn.Module):
+    def __init__(self, c_in, d_model, embed_type='fixed', freq='h', dropout=0.1):
+        super(DataEmbedding_inverted, self).__init__()
         self.value_embedding = nn.Linear(c_in, d_model)
         self.dropout = nn.Dropout(p=dropout)
 
@@ -188,111 +188,3 @@ class PatchEmbedding(nn.Module):
         # Input encoding
         x = self.value_embedding(x) + self.position_embedding(x)
         return self.dropout(x), n_vars
-
-
-## 自增
-class MyDataEmbeddingInverted(nn.Module):
-    def __init__(self, dim_in, time_in, d_model,patch_len,stride, embed_type='fixed', freq='h', dropout=0.1):
-        super(MyDataEmbeddingInverted, self).__init__()
-        self.patch_len = patch_len
-        self.stride = stride
-
-        self.value_embedding_dim = nn.Linear(time_in, d_model)
-        self.value_embedding_time = nn.Linear(self.patch_len, d_model)
-        self.dropout_dim = nn.Dropout(p=dropout)
-        self.dropout_time = nn.Dropout(p=dropout)
-    def forward(self, x, x_mark):
-        #将数据转置
-        if x_mark is None:
-            x_dim = self.value_embedding_dim(x.permute(0, 2, 1))
-            # x_time = self.value_embedding_time(x.permute(0, 2 ,1))
-            x_time = x.unfold(dimension=-1, size=self.patch_len, step=self.stride)
-            x_time = self.value_embedding_time(x_time)
-        else:
-            x_dim = self.value_embedding_dim(torch.cat([x, x_mark], 2).permute(0, 2, 1))
-            x_time = torch.cat([x.permute(0, 2, 1), x_mark.permute(0, 2, 1)], 1)
-            x_time = x_time.unfold(dimension=-1, size=self.patch_len, step=self.stride)
-            x_time = self.value_embedding_time(x_time)
-
-        # x: [Batch Variate d_model]
-        x_dim = self.dropout_dim(x_dim)
-        x_time = self.dropout_time(x_time)
-        return x_dim, x_time
-
-class ExDataEmbedding(nn.Module):
-    def __init__(self, dim_in, time_in, d_model, embed_type='fixed', freq='h', dropout=0.1):
-        super(ExDataEmbedding, self).__init__()
-        self.value_embedding_dim = nn.Linear(time_in, d_model)
-        self.dropout_dim = nn.Dropout(p=dropout)
-    def forward(self, x, x_mark):
-        #将数据转置
-        if x_mark is None:
-            x_dim = self.value_embedding_dim(x.permute(0, 2, 1))
-        else:
-            x_dim = self.value_embedding_dim(torch.cat([x, x_mark], 2).permute(0, 2, 1))
-        x_dim = self.dropout_dim(torch.nn.functional.relu(x_dim))
-        return x_dim # [Batch Variate d_model]
-
-class LagPatchEmbedding(nn.Module):
-    def __init__(self, d_model, patch_len, stride, paddings, dropout):
-        super(LagPatchEmbedding, self).__init__()
-        # Patching
-        self.patch_len = patch_len
-        self.stride = stride
-        self.paddings = paddings
-
-        # Backbone, Input encoding: projection of feature vectors onto a d-dim vector space
-        self.value_embedding = nn.Linear(patch_len, d_model, bias=False)
-
-        # Positional embedding
-        self.position_embedding = PositionalEmbedding(d_model)
-
-        # Residual dropout
-        self.dropout = nn.Dropout(dropout)
-
-    def forward(self, x):
-        batch_size, n_vars, seq_len = x.shape
-        padded_vars = []
-        # do patching
-        for i in range(n_vars):
-            var_x = x[:, i, :].unsqueeze(1)  # (batch, 1, seq_len)
-            left_pad, right_pad = self.paddings[i]
-            # 应用填充
-            padded_var = F.pad(var_x, (left_pad, right_pad), mode='replicate')
-            padded_vars.append(padded_var)
-        x = torch.cat(padded_vars, dim=1)  # (batch, n_vars, padded_seq_len)
-        x = x.unfold(dimension=-1, size=self.patch_len, step=self.stride)
-        x = torch.reshape(x, (x.shape[0] * x.shape[1], x.shape[2], x.shape[3]))
-        # Input encoding
-        x = self.value_embedding(x) + self.position_embedding(x)
-        x  = torch.reshape(x, (-1,n_vars, x.shape[1], x.shape[2]))
-        return self.dropout(x)
-class DataEmbedding_wo_pos_temp(nn.Module):
-    def __init__(self, c_in, d_model, embed_type='fixed', freq='h', dropout=0.1):
-        super(DataEmbedding_wo_pos_temp, self).__init__()
-
-        self.value_embedding = TokenEmbedding(c_in=c_in, d_model=d_model)
-        self.position_embedding = PositionalEmbedding(d_model=d_model)
-        self.temporal_embedding = TemporalEmbedding(d_model=d_model, embed_type=embed_type,
-                                                    freq=freq) if embed_type != 'timeF' else TimeFeatureEmbedding(
-            d_model=d_model, embed_type=embed_type, freq=freq)
-        self.dropout = nn.Dropout(p=dropout)
-
-    def forward(self, x, x_mark):
-        x = self.value_embedding(x)
-        return self.dropout(x)
-
-class DataEmbedding_wo_temp(nn.Module):
-    def __init__(self, c_in, d_model, embed_type='fixed', freq='h', dropout=0.1):
-        super(DataEmbedding_wo_temp, self).__init__()
-
-        self.value_embedding = TokenEmbedding(c_in=c_in, d_model=d_model)
-        self.position_embedding = PositionalEmbedding(d_model=d_model)
-        self.temporal_embedding = TemporalEmbedding(d_model=d_model, embed_type=embed_type,
-                                                    freq=freq) if embed_type != 'timeF' else TimeFeatureEmbedding(
-            d_model=d_model, embed_type=embed_type, freq=freq)
-        self.dropout = nn.Dropout(p=dropout)
-
-    def forward(self, x, x_mark):
-        x = self.value_embedding(x) + self.position_embedding(x)
-        return self.dropout(x)

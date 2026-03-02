@@ -1,8 +1,7 @@
 import torch
 import torch.nn as nn
-from einops import rearrange
-
-from layers.SelfAttention_Family import TwoStageAttentionLayer, MyTwoStageAttentionLayer
+from einops import rearrange, repeat
+from layers.SelfAttention_Family import TwoStageAttentionLayer
 
 
 class SegMerging(nn.Module):
@@ -130,60 +129,3 @@ class Decoder(nn.Module):
         final_predict = rearrange(final_predict, 'b (out_d seg_num) seg_len -> b (seg_num seg_len) out_d', out_d=ts_d)
 
         return final_predict
-
-
-### 自增
-class MyScaleBlock(nn.Module):
-    def __init__(self, configs,seg_num, d_model, n_heads, d_ff, depth, dropout, factor=10):
-        super(MyScaleBlock, self).__init__()
-        self.encode_layers = nn.ModuleList()
-        for i in range(depth):
-            self.encode_layers.append(MyTwoStageAttentionLayer(configs, seg_num, factor, d_model, n_heads, d_ff, dropout))
-
-    def forward(self, x_dim, x_time,non_granger_causal_features = None, attn_mask=None, tau=None, delta=None):
-        for layer in self.encode_layers:
-            x_dim, x_time, x_all = layer(x_dim, x_time, non_granger_causal_features)
-        return x_dim, x_time, x_all
-
-
-
-
-class CrossEncoder(nn.Module):
-    def __init__(self, attn_layers, d_model = None):
-        super(CrossEncoder, self).__init__()
-        self.encode_blocks = nn.ModuleList(attn_layers)
-        if d_model is None:
-            self.norm_dim = None
-            self.norm_time = None
-            self.norm_all = None
-        else:
-            self.norm_dim = nn.LayerNorm(d_model)
-            self.norm_time = nn.LayerNorm(d_model)
-            self.norm_all = nn.LayerNorm(d_model)
-
-    def forward(self, x_dim, x_time, attn_mask = None):
-        for block in self.encode_blocks:
-            x_dim, x_time, x_all = block(x_dim, x_time,attn_mask)
-            if self.norm_all is not None:
-                x_dim = self.norm_dim(x_dim)
-                x_time = self.norm_time(x_time)
-                x_all = self.norm_all(x_all)
-        return x_all, None
-
-class Cross_Encoder(nn.Module):
-    def __init__(self, attn_layers, d_model = None):
-        super(Cross_Encoder, self).__init__()
-        self.encode_blocks = nn.ModuleList(attn_layers)
-        if d_model is None:
-            self.norm_dim = None
-
-        else:
-            self.norm_dim = nn.LayerNorm(d_model)
-
-    def forward(self, x_dim, attn_mask = None):
-        for block in self.encode_blocks:
-            x_dim = block(x_dim,attn_mask)
-            if self.norm_dim is not None:
-                x_dim = self.norm_dim(x_dim)
-
-        return x_dim, None
