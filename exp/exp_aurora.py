@@ -1,0 +1,102 @@
+from data_provider.data_factory import data_provider
+from exp.exp_basic import Exp_Basic
+from utils.tools import visual
+from utils.metrics import metric
+import torch
+import os
+import numpy as np
+import warnings
+
+warnings.filterwarnings('ignore')
+
+
+class Exp_Aurora(Exp_Basic):
+	def __init__(self, args):
+		super(Exp_Aurora, self).__init__(args)
+		self.num_samples = getattr(args, 'num_samples', 1)
+		self.inference_token_len = getattr(args, 'inference_token_len', 48)
+
+	def _build_model(self):
+		from models.Aurora import Aurora
+		model = Aurora(self.args).float()
+		if self.args.use_multi_gpu and self.args.use_gpu:
+			model = torch.nn.DataParallel(model, device_ids=self.args.device_ids)
+		return model
+
+	def _get_data(self, flag):
+		data_set, data_loader = data_provider(self.args, flag)
+		return data_set, data_loader
+
+	def test(self, setting, test=0):
+		test_data, test_loader = self._get_data(flag='test')
+
+		preds = []
+		trues = []
+		preds_all_samples = []
+		folder_path = './test_results/' + setting + '/'
+		if not os.path.exists(folder_path):
+			os.makedirs(folder_path)
+
+		self.model.eval()
+		with torch.no_grad():
+			for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(test_loader):
+				batch_x = batch_x.float().to(self.device) 
+				batch_y = batch_y.float().to(self.device)
+
+				outputs = self.model.generate(batch_x.squeeze(-1))  # (batch, num_samples, pred_len)
+				outputs = outputs.mean(dim=1) # (batch, pred_len)
+				batch_y = batch_y[:, -self.args.pred_len:, :].to(self.device)
+
+				pred = outputs.unsqueeze(-1).detach().cpu().numpy()
+				true = batch_y.detach().cpu().numpy()
+
+				if test_data.scale and self.args.inverse:
+					shape = true.shape
+					pred = test_data.inverse_transform(pred.reshape(shape[0] * shape[1], -1)).reshape(shape)
+					true = test_data.inverse_transform(true.reshape(shape[0] * shape[1], -1)).reshape(shape)
+
+				f_dim = -1 if self.args.features == 'MS' else 0
+				pred = pred[:, :, f_dim:]
+				true = true[:, :, f_dim:]
+
+				preds.append(pred)
+				trues.append(true)
+
+				if i % 20 == 0:
+					input_seq = batch_x.detach().cpu().numpy()
+					if test_data.scale and self.args.inverse:
+						shape = input_seq.shape
+						input_seq = test_data.inverse_transform(input_seq.reshape(shape[0] * shape[1], -1)).reshape(shape)
+					gt = np.concatenate((input_seq[0, :, -1], true[0, :, -1]), axis=0)
+					pd = np.concatenate((input_seq[0, :, -1], pred[0, :, -1]), axis=0)
+					visual(gt, pd, os.path.join(folder_path, str(i) + '.pdf'))
+
+		preds = np.concatenate(preds, axis=0)
+		trues = np.concatenate(trues, axis=0)
+		print('test shape:', preds.shape, trues.shape)
+		preds = preds.reshape(-1, preds.shape[-2], preds.shape[-1])
+		trues = trues.reshape(-1, trues.shape[-2], trues.shape[-1])
+		print('test shape:', preds.shape, trues.shape)
+
+		folder_path = './results/' + setting + '/'
+		if not os.path.exists(folder_path):
+			os.makedirs(folder_path)
+
+		mae, mse, rmse, mape, mspe = metric(preds, trues)
+		print('mse:{}, mae:{}'.format(mse, mae))
+		f = open("result_aurora_forecast.txt", 'a')
+		f.write(setting + "  \n")
+		f.write('mse:{}, mae:{}'.format(mse, mae))
+		f.write('\n')
+		f.write('\n')
+		f.close()
+
+		np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+		np.save(folder_path + 'pred.npy', preds)
+		np.save(folder_path + 'true.npy', trues)
+
+		if len(preds_all_samples) > 0:
+			preds_all_samples = np.concatenate(preds_all_samples, axis=0)
+			np.save(folder_path + 'pred_all_samples.npy', preds_all_samples)
+
+		return

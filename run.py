@@ -136,6 +136,9 @@ if __name__ == '__main__':
     # TimeXer
     parser.add_argument('--patch_len', type=int, default=16, help='patch length')
 
+    # Aurora (LLM for time series)
+    parser.add_argument('--num_samples', type=int, default=1, help='number of samples for Aurora prediction')
+
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')
     parser.add_argument('--gcn_depth', type=int, default=2, help='')
@@ -191,6 +194,9 @@ if __name__ == '__main__':
     elif args.task_name == 'zero_shot_forecast':
         from exp.exp_zero_shot_forecasting import Exp_Zero_Shot_Forecast
         Exp = Exp_Zero_Shot_Forecast
+    elif args.task_name == 'aurora':
+        from exp.exp_aurora import Exp_Aurora
+        Exp = Exp_Aurora
     else:
         from exp.exp_long_term_forecasting import Exp_Long_Term_Forecast
         Exp = Exp_Long_Term_Forecast
