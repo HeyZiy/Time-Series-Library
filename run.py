@@ -155,6 +155,17 @@ if __name__ == '__main__':
     parser.add_argument('--top_p', type=float, default=0.5, help='Dynamic Routing in MoE')
     parser.add_argument('--pos', type=int, choices=[0, 1], default=1, help='Positional Embedding. Set pos to 0 or 1')
 
+    # MDCformer
+    parser.add_argument('--stride', type=int, default=4, help='stride')
+    parser.add_argument('--window_size', type=int, default=8, help='window size')
+    parser.add_argument('--aux_dim', type=int, default=1, help='window size')
+    parser.add_argument('--mask', type=str, default='mlp')
+    parser.add_argument('--granger_threshold', type=float, default=0.7, help='granger threshold')
+    parser.add_argument('--delay_step', type=int, default=6, help='delay step')
+
+    # Presentation mode
+    parser.add_argument('--presentation', action='store_true', default=False, help='show plots directly in presentation mode')
+
     args = parser.parse_args()
     if torch.cuda.is_available() and args.use_gpu:
         args.device = torch.device('cuda:{}'.format(args.gpu))

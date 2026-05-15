@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import math
 
-plt.switch_backend('agg')
+# plt.switch_backend('agg') # 注释掉这里，以允许本地GUI弹窗
 
 
 def adjust_learning_rate(optimizer, epoch, args):
@@ -80,7 +80,7 @@ class StandardScaler():
         return (data * self.std) + self.mean
 
 
-def visual(true, preds=None, name='./pic/test.pdf'):
+def visual(true, preds=None, name='./pic/test.pdf', presentation=False):
     """
     Results visualization
     """
@@ -90,6 +90,9 @@ def visual(true, preds=None, name='./pic/test.pdf'):
     plt.plot(true, label='GroundTruth', linewidth=2)
     plt.legend()
     plt.savefig(name, bbox_inches='tight')
+    if presentation:
+        plt.show()
+    plt.close()
 
 
 def adjustment(gt, pred):

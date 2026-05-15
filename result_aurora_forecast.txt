@@ -1,3 +1,0 @@
-aurora_aurora_test_Aurora_custom_ftS_sl48_ll48_pl24_dm512_nh8_el2_dl1_df2048_expand2_dc4_fc1_ebtimeF_dtTrue_test_0  
-mse:60802.40234375, mae:183.56988525390625
-

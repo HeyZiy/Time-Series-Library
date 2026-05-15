@@ -1,0 +1,1 @@
+python run.py --model MDCformer --mask mlp --aux_dim 1 --learning_rate 0.0005 --granger_threshold 0.7 --delay_step 6 --train_epoch 1 --task_name long_term_forecast  --is_training=1 --model_id=test --data custom --root_path ./dataset/BCIA/ --data_path BCIA.csv --feature MS

@@ -5,11 +5,10 @@ model_name=iTransformer
 python -u run.py \
   --task_name short_term_forecast \
   --is_training 1 \
-  --root_path ./dataset/m4 \
-  --seasonal_patterns 'Monthly' \
-  --model_id m4_Monthly \
+  --root_path ./dataset/BCIA/ --data_path BusyArea10Clean.csv \
+  --model_id BCIA \
   --model $model_name \
-  --data m4 \
+  --data custom \
   --features M \
   --e_layers 2 \
   --d_layers 1 \
