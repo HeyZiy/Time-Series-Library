@@ -137,6 +137,10 @@ if __name__ == '__main__':
 
     # Aurora (LLM for time series)
     parser.add_argument('--num_samples', type=int, default=1, help='number of samples for Aurora prediction')
+    parser.add_argument('--inference_token_len', type=int, default=48,
+                        help='Aurora patch length at inference; set to the dominant period of the series')
+    parser.add_argument('--aurora_ckpt', type=str, default='./checkpoints/aurora',
+                        help='local path to Aurora model.safetensors (or its parent dir); skips HF download. Set to "" to fall back to HF.')
 
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')

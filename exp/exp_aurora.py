@@ -40,18 +40,19 @@ class Exp_Aurora(Exp_Basic):
 		self.model.eval()
 		with torch.no_grad():
 			for i, (batch_x, batch_y, batch_x_mark, batch_y_mark) in enumerate(test_loader):
-				batch_x = batch_x.float().to(self.device) 
+				batch_x = batch_x.float().to(self.device)
 				batch_y = batch_y.float().to(self.device)
 
-				outputs = self.model.generate(batch_x.squeeze(-1))  # (batch, num_samples, pred_len)
-				outputs = outputs.mean(dim=1) # (batch, pred_len)
-				batch_y = batch_y[:, -self.args.pred_len:, :].to(self.device)
+				outputs = self.model.generate(batch_x)  # (B, pred_len, C)
+				batch_y = batch_y[:, -self.args.pred_len:, :]
 
-				pred = outputs.unsqueeze(-1).detach().cpu().numpy()
+				pred = outputs.detach().cpu().numpy()
 				true = batch_y.detach().cpu().numpy()
 
 				if test_data.scale and self.args.inverse:
 					shape = true.shape
+					if pred.shape[-1] != true.shape[-1]:
+						pred = np.tile(pred, [1, 1, int(true.shape[-1] / pred.shape[-1])])
 					pred = test_data.inverse_transform(pred.reshape(shape[0] * shape[1], -1)).reshape(shape)
 					true = test_data.inverse_transform(true.reshape(shape[0] * shape[1], -1)).reshape(shape)
 
