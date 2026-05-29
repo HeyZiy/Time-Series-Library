@@ -142,6 +142,15 @@ if __name__ == '__main__':
     parser.add_argument('--aurora_ckpt', type=str, default='./checkpoints/aurora',
                         help='local path to Aurora model.safetensors (or its parent dir); skips HF download. Set to "" to fall back to HF.')
 
+    # Naive baselines (model=Naive)
+    parser.add_argument('--naive_strategy', type=str, default='season',
+                        choices=['last', 'mean', 'season', 'season_mean'],
+                        help='last=persistence, mean=lookback mean, season=seasonal naive (e.g. yesterday/last week), season_mean=avg of past `season_k` seasons (HA-like)')
+    parser.add_argument('--season_len', type=int, default=48,
+                        help='season length in steps (30min→48 day, 336 week; 1h→24 day, 168 week)')
+    parser.add_argument('--season_k', type=int, default=4,
+                        help='number of past seasons to average for season_mean')
+
     # GCN
     parser.add_argument('--node_dim', type=int, default=10, help='each node embbed to dim dimentions')
     parser.add_argument('--gcn_depth', type=int, default=2, help='')

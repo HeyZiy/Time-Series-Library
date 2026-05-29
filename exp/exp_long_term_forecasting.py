@@ -168,8 +168,14 @@ class Exp_Long_Term_Forecast(Exp_Basic):
     def test(self, setting, test=0):
         test_data, test_loader = self._get_data(flag='test')
         if test:
-            print('loading model')
-            self.model.load_state_dict(torch.load(os.path.join('./checkpoints/' + setting, 'checkpoint.pth')))
+            ckpt_path = os.path.join('./checkpoints/' + setting, 'checkpoint.pth')
+            if os.path.isfile(ckpt_path):
+                print('loading model')
+                self.model.load_state_dict(torch.load(ckpt_path))
+            elif self.args.model == 'Naive':
+                print('Naive model: no checkpoint to load, using model as-is')
+            else:
+                raise FileNotFoundError(f"checkpoint not found: {ckpt_path}")
 
         preds = []
         trues = []

@@ -12,7 +12,7 @@ export CUDA_VISIBLE_DEVICES=0
 #   --model Aurora \
 #   --data custom \
 #   --root_path ./dataset/BC/ \
-#   --data_path vol_diff_gap8_wide.csv \
+#   --data_path vol_diff_gap8_wide_clean.csv \
 #   --features S \
 #   --target '010F008->351F001' \
 #   --seq_len 96 \
@@ -31,11 +31,11 @@ python -u run.py \
   --model Aurora \
   --data custom \
   --root_path ./dataset/BC/ \
-  --data_path vol_diff_gap8_wide.csv \
+  --data_path vol_diff_gap8_wide_clean.csv \
   --features M \
   --seq_len 96 \
   --label_len 48 \
-  --pred_len 8 \
+  --pred_len 16 \
   --num_samples 16 \
   --inference_token_len 48 \
   --inverse \

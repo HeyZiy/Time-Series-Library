@@ -2,11 +2,11 @@ import os
 
 import numpy as np
 import torch
+import matplotlib
+matplotlib.use('Agg')  # 默认无窗后端，避免批量评估时弹窗；presentation=True 时按需切回
 import matplotlib.pyplot as plt
 import pandas as pd
 import math
-
-# plt.switch_backend('agg') # 注释掉这里，以允许本地GUI弹窗
 
 
 def adjust_learning_rate(optimizer, epoch, args):
@@ -84,6 +84,12 @@ def visual(true, preds=None, name='./pic/test.pdf', presentation=False):
     """
     Results visualization
     """
+    if presentation:
+        # 仅在显式声明时才切到交互后端，避免批量评估时弹窗打断
+        try:
+            matplotlib.use('MacOSX', force=True)
+        except Exception:
+            pass
     plt.figure()
     if preds is not None:
         plt.plot(preds, label='Prediction', linewidth=2)
