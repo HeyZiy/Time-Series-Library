@@ -12,7 +12,7 @@ from torch import optim
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
 from utils.dtw_metric import accelerated_dtw
-from utils.metrics import metric
+from utils.metrics import metric, metric_per_step
 from utils.tools import EarlyStopping, adjust_learning_rate, visual
 
 warnings.filterwarnings('ignore')
@@ -260,14 +260,21 @@ class ExpLongTermForecast(Exp_Basic):
             dtw = 'Not calculated'
 
         metrics = metric(preds, trues) ###改动, 改变输出方式
-        print(f'mse:{metrics["mse"]}, mae:{metrics["mae"]}, dtw:{dtw}')
-        print(f'R2:{metrics["r2"]}')
+        per_step = metric_per_step(preds, trues)
+        print(f'mse:{metrics["mse"]}, mae:{metrics["mae"]}, wmape:{metrics["wmape"]}, r2:{metrics["r2"]}, dtw:{dtw}')
         f = open(f"result_long_term_forecast_{self.args.data_path[:-4]}.txt", 'a') ###改动 增加数据集名称
         f.write(setting + "  \n")
-        f.write(f'mse:{metrics["mse"]}, mae:{metrics["mae"]}, mape:{metrics["mape"]}, dtw:{dtw}')
-        f.write('\n')
-        f.write('\n')
+        f.write(', '.join(f'{k}:{v}' for k, v in metrics.items()))
+        f.write(f', dtw:{dtw}\n\n')
         f.close()
+
+        step_header = 'horizon,' + ','.join(per_step.keys())
+        step_table = np.column_stack(
+            [np.arange(1, preds.shape[1] + 1)] + [per_step[k] for k in per_step]
+        )
+        np.savetxt(folder_path + 'metrics_per_step.csv', step_table,
+                   delimiter=',', header=step_header, comments='',
+                   fmt=['%d'] + ['%.6f'] * len(per_step))
 
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)

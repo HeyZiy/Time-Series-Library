@@ -213,16 +213,21 @@ class Exp_Imputation(Exp_Basic):
         if not os.path.exists(folder_path):
             os.makedirs(folder_path)
 
-        mae, mse, rmse, mape, mspe = metric(preds[masks == 0], trues[masks == 0])
-        print('mse:{}, mae:{}'.format(mse, mae))
+        m = metric(preds[masks == 0], trues[masks == 0])
+        print('mse:{}, mae:{}, wmape:{}, r2:{}'.format(
+            m['mse'], m['mae'], m['wmape'], m['r2']))
         f = open("result_imputation.txt", 'a')
         f.write(setting + "  \n")
-        f.write('mse:{}, mae:{}'.format(mse, mae))
-        f.write('\n')
-        f.write('\n')
+        f.write(', '.join('{}:{}'.format(k, v) for k, v in m.items()))
+        f.write('\n\n')
         f.close()
 
-        np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+        np.savetxt(folder_path + 'metrics.csv',
+                   np.array(list(m.values()))[None, :],
+                   delimiter=',',
+                   header=','.join(m.keys()),
+                   comments='')
+        np.save(folder_path + 'metrics.npy', np.array(list(m.values())))
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)
         return

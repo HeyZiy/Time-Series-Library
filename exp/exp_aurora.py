@@ -1,7 +1,7 @@
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
 from utils.tools import visual
-from utils.metrics import metric
+from utils.metrics import metric, metric_per_step
 import torch
 import os
 import numpy as np
@@ -82,16 +82,31 @@ class Exp_Aurora(Exp_Basic):
 		if not os.path.exists(folder_path):
 			os.makedirs(folder_path)
 
-		mae, mse, rmse, mape, mspe = metric(preds, trues)
-		print('mse:{}, mae:{}'.format(mse, mae))
+		metrics = metric(preds, trues)
+		per_step = metric_per_step(preds, trues)
+		print('mse:{}, mae:{}, wmape:{}, r2:{}'.format(
+			metrics['mse'], metrics['mae'], metrics['wmape'], metrics['r2']))
 		f = open("result_aurora_forecast.txt", 'a')
 		f.write(setting + "  \n")
-		f.write('mse:{}, mae:{}'.format(mse, mae))
-		f.write('\n')
-		f.write('\n')
+		f.write(', '.join('{}:{}'.format(k, v) for k, v in metrics.items()))
+		f.write('\n\n')
 		f.close()
 
-		np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+		np.savetxt(folder_path + 'metrics.csv',
+				   np.array(list(metrics.values()))[None, :],
+				   delimiter=',',
+				   header=','.join(metrics.keys()),
+				   comments='')
+		np.save(folder_path + 'metrics.npy', np.array(list(metrics.values())))
+
+		step_header = 'horizon,' + ','.join(per_step.keys())
+		step_table = np.column_stack(
+			[np.arange(1, preds.shape[1] + 1)] + [per_step[k] for k in per_step]
+		)
+		np.savetxt(folder_path + 'metrics_per_step.csv', step_table,
+				   delimiter=',', header=step_header, comments='',
+				   fmt=['%d'] + ['%.6f'] * len(per_step))
+
 		np.save(folder_path + 'pred.npy', preds)
 		np.save(folder_path + 'true.npy', trues)
 

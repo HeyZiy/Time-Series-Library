@@ -1,7 +1,7 @@
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
 from utils.tools import EarlyStopping, adjust_learning_rate, visual
-from utils.metrics import metric
+from utils.metrics import metric, metric_per_step
 import torch
 import torch.nn as nn
 from torch import optim
@@ -123,16 +123,31 @@ class Exp_Zero_Shot_Forecast(Exp_Basic):
         else:
             dtw = 'Not calculated'
 
-        mae, mse, rmse, mape, mspe = metric(preds, trues)
-        print('mse:{}, mae:{}, dtw:{}'.format(mse, mae, dtw))
+        metrics = metric(preds, trues)
+        per_step = metric_per_step(preds, trues)
+        print('mse:{}, mae:{}, wmape:{}, r2:{}, dtw:{}'.format(
+            metrics['mse'], metrics['mae'], metrics['wmape'], metrics['r2'], dtw))
         f = open("result_zero_shot_forecast_search.txt", 'a')
         f.write(setting + "  \n")
-        f.write('mse:{}, mae:{}, dtw:{}'.format(mse, mae, dtw))
-        f.write('\n')
-        f.write('\n')
+        f.write(', '.join('{}:{}'.format(k, v) for k, v in metrics.items()))
+        f.write(', dtw:{}\n\n'.format(dtw))
         f.close()
 
-        np.save(folder_path + 'metrics.npy', np.array([mae, mse, rmse, mape, mspe]))
+        np.savetxt(folder_path + 'metrics.csv',
+                   np.array(list(metrics.values()))[None, :],
+                   delimiter=',',
+                   header=','.join(metrics.keys()),
+                   comments='')
+        np.save(folder_path + 'metrics.npy', np.array(list(metrics.values())))
+
+        step_header = 'horizon,' + ','.join(per_step.keys())
+        step_table = np.column_stack(
+            [np.arange(1, preds.shape[1] + 1)] + [per_step[k] for k in per_step]
+        )
+        np.savetxt(folder_path + 'metrics_per_step.csv', step_table,
+                   delimiter=',', header=step_header, comments='',
+                   fmt=['%d'] + ['%.6f'] * len(per_step))
+
         np.save(folder_path + 'pred.npy', preds)
         np.save(folder_path + 'true.npy', trues)
 
