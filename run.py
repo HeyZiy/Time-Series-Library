@@ -93,10 +93,9 @@ if __name__ == '__main__':
     parser.add_argument('--use_amp', action='store_true', help='use automatic mixed precision training', default=False)
 
     # GPU
-    parser.add_argument('--use_gpu', action='store_true', default=True, help='use gpu (default: on)')
-    parser.add_argument('--no_use_gpu', action='store_false', dest='use_gpu', help='disable gpu (force cpu)')
-    parser.add_argument('--gpu', type=int, default=0, help='gpu')
-    parser.add_argument('--gpu_type', type=str, default='cuda', help='gpu type')  # cuda or mps
+    parser.add_argument('--device', type=str, default='auto', choices=['auto', 'cpu', 'cuda', 'mps'],
+                        help='compute device: auto (pick best available), cpu, cuda, or mps')
+    parser.add_argument('--gpu', type=int, default=0, help='gpu index (used when device=cuda)')
     parser.add_argument('--use_multi_gpu', action='store_true', help='use multiple gpus', default=False)
     parser.add_argument('--devices', type=str, default='0,1,2,3', help='device ids of multile gpus')
 
@@ -167,15 +166,32 @@ if __name__ == '__main__':
     parser.add_argument('--presentation', action='store_true', default=False, help='show plots directly in presentation mode')
 
     args = parser.parse_args()
-    if torch.cuda.is_available() and args.use_gpu:
-        args.device = torch.device('cuda:{}'.format(args.gpu))
-        print('Using GPU')
-    else:
-        if hasattr(torch.backends, "mps"):
-            args.device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
+
+    # Resolve device: 'auto' picks cuda > mps > cpu based on availability.
+    # args.use_gpu / args.gpu_type are derived for downstream code that still reads them.
+    if args.device == 'auto':
+        if torch.cuda.is_available():
+            resolved = 'cuda'
+        elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+            resolved = 'mps'
         else:
-            args.device = torch.device("cpu")
-        print('Using cpu or mps')
+            resolved = 'cpu'
+    else:
+        resolved = args.device
+        if resolved == 'cuda' and not torch.cuda.is_available():
+            raise RuntimeError('--device cuda requested but CUDA is not available')
+        if resolved == 'mps' and not (hasattr(torch.backends, 'mps') and torch.backends.mps.is_available()):
+            raise RuntimeError('--device mps requested but MPS is not available')
+
+    args.gpu_type = resolved if resolved in ('cuda', 'mps') else 'cuda'
+    args.use_gpu = resolved in ('cuda', 'mps')
+    if resolved == 'cuda':
+        args.device = torch.device('cuda:{}'.format(args.gpu))
+    elif resolved == 'mps':
+        args.device = torch.device('mps')
+    else:
+        args.device = torch.device('cpu')
+    print('Using device: {}'.format(args.device))
 
     if args.use_gpu and args.use_multi_gpu:
         args.devices = args.devices.replace(' ', '')
